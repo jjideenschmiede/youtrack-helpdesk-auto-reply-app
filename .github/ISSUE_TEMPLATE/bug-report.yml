@@ -1,0 +1,107 @@
+name: Bug Report
+description: Report a problem with the Helpdesk Auto Reply app in YouTrack.
+title: "fix: "
+labels: ["fix"]
+assignees:
+  - gowizzard
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug! Please fill out the fields below as precisely as possible, so we can reproduce and fix the problem quickly.
+
+        > [!IMPORTANT]
+        > Please remove any confidential data such as ticket summaries, customer names, e-mail addresses, user names or URLs of your YouTrack instance from screenshots and logs.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the problem as detailed as possible.
+      placeholder: A customer created a ticket outside our business hours, but no automatic reply was posted and …
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: How can we reproduce the problem?
+      placeholder: |
+        1. Open the Auto Reply tab in the settings of a helpdesk project with the app attached
+        2. Create a rule with the schedule …
+        3. …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen instead?
+    validations:
+      required: true
+  - type: input
+    id: youtrack-version
+    attributes:
+      label: YouTrack version
+      description: You can find the version and build under Help at the bottom of the YouTrack sidebar.
+      placeholder: 2026.2.19197
+    validations:
+      required: true
+  - type: dropdown
+    id: hosting
+    attributes:
+      label: YouTrack hosting
+      options:
+        - YouTrack Cloud
+        - YouTrack Server
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: Helpdesk Auto Reply version
+      description: You can find the app version under Administration > Apps.
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      multiple: true
+      options:
+        - Auto Reply tab in the project settings
+        - Rule editor
+        - Replies to new tickets
+        - Replies to customer replies
+        - Schedules (period, business hours, time zone)
+        - Placeholders and Markdown in the text
+        - Cooldown and e-mail loops
+        - MCP tools for AI assistants
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: rule
+    attributes:
+      label: Rule
+      description: Describe the rule that is affected, the account that replies and when the automatic reply was expected.
+      placeholder: |
+        Trigger: new tickets
+        Schedule: outside business hours, Monday to Friday 08:00 to 17:00, time zone Europe/Berlin
+        Account that replies: service account
+  - type: input
+    id: browser
+    attributes:
+      label: Browser
+      placeholder: Chrome 140 on macOS
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Paste errors from the browser console and the app log messages that start with `helpdesk-auto-reply:`. You can find the app logs under Administration > Apps > Helpdesk Auto Reply > Logs.
+      render: shell
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Add screenshots or a short screen recording if they help to understand the problem.
