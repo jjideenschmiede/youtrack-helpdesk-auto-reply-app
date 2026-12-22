@@ -34,10 +34,13 @@ function findProject(value) {
 
 function requireProject(ctx, value) {
   const project = findProject(value);
-  if (!project) {
+  if (!project || !ctx.currentUser) {
     throw errors.failure('projectNotFound', {project: String(value || '')});
   }
   if (!common.canManage(ctx.currentUser, project)) {
+    if (!ctx.currentUser || !ctx.currentUser.hasPermission('READ_ISSUE', project)) {
+      throw errors.failure('projectNotFound', {project: String(value || '')});
+    }
     throw errors.failure('manageDenied');
   }
   if (!common.isHelpdesk(project)) {

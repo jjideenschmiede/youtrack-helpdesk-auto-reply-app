@@ -3,16 +3,21 @@ const common = require('./common');
 const config = require('./config');
 const queue = require('./queue');
 
-function hasCustomerReply(issue, authorLogin) {
+function reportingCustomer(issue, authorLogin) {
+  return common.isCustomer(issue.reporter, issue.project, authorLogin) ? issue.reporter : null;
+}
+
+function replyingCustomer(issue, authorLogin) {
   const reporterLogin = issue.reporter ? issue.reporter.login : null;
-  let found = false;
+  let customer = null;
   issue.comments.added.forEach((comment) => {
     const author = comment.author;
-    if (!found && common.isCustomer(author, issue.project, authorLogin)) {
-      found = common.isReporter(author) || author.login === reporterLogin;
+    if (!customer && common.isCustomer(author, issue.project, authorLogin)
+      && (common.isReporter(author) || author.login === reporterLogin)) {
+      customer = author;
     }
   });
-  return found;
+  return customer;
 }
 
 exports.rule = entities.Issue.onChange({
@@ -30,10 +35,10 @@ exports.rule = entities.Issue.onChange({
       return;
     }
     const trigger = issue.becomesReported ? 'created' : 'reply';
-    const relevant = trigger === 'created'
-      ? common.isCustomer(issue.reporter, issue.project, settings.author)
-      : hasCustomerReply(issue, settings.author);
-    if (!relevant) {
+    const customer = trigger === 'created'
+      ? reportingCustomer(issue, settings.author)
+      : replyingCustomer(issue, settings.author);
+    if (!customer) {
       return;
     }
     const now = Date.now();
@@ -42,9 +47,16 @@ exports.rule = entities.Issue.onChange({
       return;
     }
     const rule = config.match(settings, trigger, common.localTime(now, settings.timeZone));
-    if (rule) {
-      common.writeState(issue, queue.enqueue(state, rule.id, trigger, now));
+    if (!rule) {
+      return;
     }
+    const recent = common.readRecent(customer, now);
+    if (!queue.canReplyTo(recent)) {
+      console.log(common.LOG_PREFIX + 'no automatic reply in ' + issue.id + ': the customer reached the hourly limit');
+      return;
+    }
+    common.writeRecent(customer, recent, now);
+    common.writeState(issue, queue.enqueue(state, rule.id, trigger, now));
   },
   requirements: {}
 });

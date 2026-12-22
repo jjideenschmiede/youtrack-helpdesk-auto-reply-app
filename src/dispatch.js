@@ -33,9 +33,15 @@ function send(issue, settings, pending) {
     reporter: reporter ? reporter.visibleName : '',
     project: project.name
   }), author);
-  if (comment) {
+  if (!comment) {
+    return;
+  }
+  try {
     comment.permittedGroups.clear();
     comment.permittedUsers.clear();
+  } catch (e) {
+    comment.delete();
+    throw e;
   }
 }
 

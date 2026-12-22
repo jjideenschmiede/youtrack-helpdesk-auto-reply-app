@@ -89,8 +89,23 @@ function resolveAuthor(login, project) {
   return author;
 }
 
+const parsed = {raw: null, value: null};
+
 function readConfig(project) {
-  return config.parse(project.extensionProperties.autoReplyConfig);
+  const raw = project.extensionProperties.autoReplyConfig || '';
+  if (parsed.raw !== raw) {
+    parsed.raw = raw;
+    parsed.value = JSON.stringify(config.parse(raw));
+  }
+  return JSON.parse(parsed.value);
+}
+
+function readRecent(user, now) {
+  return queue.parseRecent(user.extensionProperties.autoReplyRecent, now);
+}
+
+function writeRecent(user, recent, now) {
+  user.extensionProperties.autoReplyRecent = queue.addRecent(recent, now);
 }
 
 function readUpdate(project) {
@@ -183,6 +198,7 @@ module.exports = {
   isReporter: isReporter,
   localTime: localTime,
   readConfig: readConfig,
+  readRecent: readRecent,
   readState: readState,
   readStatus: readStatus,
   readUpdate: readUpdate,
@@ -192,5 +208,6 @@ module.exports = {
   resolveAuthor: resolveAuthor,
   respond: respond,
   saveConfig: saveConfig,
+  writeRecent: writeRecent,
   writeState: writeState
 };

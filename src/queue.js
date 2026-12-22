@@ -1,5 +1,7 @@
 const HOUR = 3600000;
 const TRIGGERS = ['created', 'reply'];
+const MAX_PER_CUSTOMER = 5;
+const CUSTOMER_WINDOW = HOUR;
 
 function empty() {
   return {pending: null, lastSentAt: null, sent: 0};
@@ -54,7 +56,34 @@ function drop(state) {
   return {pending: null, lastSentAt: state.lastSentAt, sent: state.sent};
 }
 
+function parseRecent(value, now) {
+  let stored = null;
+  try {
+    stored = JSON.parse(value || 'null');
+  } catch {
+    stored = null;
+  }
+  if (!Array.isArray(stored)) {
+    return [];
+  }
+  return stored
+    .filter((entry) => typeof entry === 'number' && entry <= now && now - entry < CUSTOMER_WINDOW)
+    .slice(-MAX_PER_CUSTOMER);
+}
+
+function canReplyTo(recent) {
+  return recent.length < MAX_PER_CUSTOMER;
+}
+
+function addRecent(recent, now) {
+  return JSON.stringify(recent.concat(now).slice(-MAX_PER_CUSTOMER));
+}
+
 module.exports = {
+  LIMITS: {maxPerCustomer: MAX_PER_CUSTOMER, customerWindow: CUSTOMER_WINDOW},
+  addRecent: addRecent,
+  canReplyTo: canReplyTo,
+  parseRecent: parseRecent,
   canEnqueue: canEnqueue,
   drop: drop,
   empty: empty,

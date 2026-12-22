@@ -43,3 +43,32 @@ test('renders known placeholders and leaves everything else alone', () => {
   );
   assert.equal(template.render('Hello {reporter}!', {}), 'Hello !');
 });
+
+test('limits the automatic replies to one customer per hour', () => {
+  let stored = null;
+  for (let index = 0; index < queue.LIMITS.maxPerCustomer; index++) {
+    const recent = queue.parseRecent(stored, NOW + index);
+    assert.equal(queue.canReplyTo(recent), true);
+    stored = queue.addRecent(recent, NOW + index);
+  }
+  assert.equal(queue.canReplyTo(queue.parseRecent(stored, NOW + 10)), false);
+  assert.equal(queue.canReplyTo(queue.parseRecent(stored, NOW + HOUR + 1)), true);
+  assert.equal(queue.parseRecent(stored, NOW + HOUR + 2).length, 2);
+  assert.deepEqual(queue.parseRecent('broken', NOW), []);
+  assert.deepEqual(queue.parseRecent(JSON.stringify(['x', NOW + HOUR, NOW - 1]), NOW), [NOW - 1]);
+});
+
+test('customer values cannot inject Markdown, mentions or links', () => {
+  const text = template.render('Hi {reporter}: **{summary}** in {project} ({ticketId})', {
+    reporter: '@admin',
+    summary: '[click](http://example.com) <b>\n# big www.example.com',
+    project: 'Support',
+    ticketId: 'SUP-1'
+  });
+  assert.equal(
+    text,
+    'Hi @\u200Badmin: **\\[click\\]\\(http:\u200B//example.com\\) \\<b\\> \\# big www\u200B.example.com** in Support (SUP-1)'
+  );
+  assert.equal(template.plain('a'.repeat(400)).length, 300);
+  assert.equal(template.plain('12:30 a@\u200Bb'), '12:30 a@\u200Bb');
+});

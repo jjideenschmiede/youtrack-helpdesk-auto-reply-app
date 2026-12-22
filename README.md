@@ -144,6 +144,8 @@ claude mcp add --transport http youtrack "https://youtrack.example.com/mcp?custo
 - A new ticket is answered when its reporter is not an agent of the project. A ticket gets at most one automatic reply for its creation.
 - A customer reply is a new comment by a reporter or by the user who reported the ticket. Comments by agents and by the account that replies are ignored.
 - The rule is chosen with the time at which the ticket or the comment arrives.
+- One customer gets at most 5 automatic replies per hour across all tickets and projects. This stops loops with auto responders that open a new ticket with every message and limits what a flood of tickets can trigger.
+- The summary of the ticket and the name of the customer are inserted as plain text: Markdown, links and mentions in them are not rendered.
 - The reply is sent by a scheduled rule of the app that runs every minute, so the customer gets it within about a minute. It is posted as a comment in the name of the selected account, and YouTrack notifies the customer as for every other reply.
 - If the account is banned, deleted or no longer allowed to comment at that time, or if the rule was deleted or switched off in the meantime, no reply is sent. The reason is shown in the settings of the project and written to the log of the app. The reply is not sent later.
 

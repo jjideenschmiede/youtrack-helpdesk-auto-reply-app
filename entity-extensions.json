@@ -21,6 +21,14 @@
           "type": "boolean"
         }
       }
+    },
+    {
+      "entityType": "User",
+      "properties": {
+        "autoReplyRecent": {
+          "type": "string"
+        }
+      }
     }
   ]
 }
