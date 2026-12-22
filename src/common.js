@@ -83,7 +83,7 @@ function resolveAuthor(login, project) {
   if (author.isBanned) {
     throw errors.failure('authorBanned', {login: login});
   }
-  if (isReporter(author) || !author.hasPermission('CREATE_COMMENT', project)) {
+  if (isReporter(author) || !project.isAgent(author) || !author.hasPermission('CREATE_COMMENT', project)) {
     throw errors.failure('authorNotAllowed', {login: login});
   }
   return author;

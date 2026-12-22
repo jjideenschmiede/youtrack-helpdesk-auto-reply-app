@@ -1,6 +1,6 @@
 # YouTrack Helpdesk Auto Reply App
 
-A YouTrack app for helpdesk projects: answer new tickets and customer replies automatically, always, during a period such as company holidays or outside your business hours. The reply is posted as a public comment in the name of a service account or any other user.
+A YouTrack app for helpdesk projects: answer new tickets and customer replies automatically, always, during a period such as company holidays or outside your business hours. The reply is posted as a public comment in the name of a service account or an agent.
 
 ---
 
@@ -27,7 +27,7 @@ We are **YouTrack Certified** and **TeamCity Certified** developers, specializin
 
 The app adds an "Auto Reply" tab to the settings of every project it is attached to. Everything is configured there, per project.
 
-- Choose the account that replies: a dedicated service account, an agent or any other user who is allowed to comment in the project
+- Choose the account that replies: a dedicated service account or one of the agents of the project
 - Create up to 20 rules, each with its own text, and switch every rule on and off
 - Reply to new tickets, to customer replies in existing tickets or to both
 - Three kinds of schedules: always, during a period with a start and an end, for example company holidays, or outside business hours with business days and times
@@ -63,7 +63,7 @@ YouTrack has no way to limit an app to one type of project, so the app can be at
 | Setting | Meaning |
 | --- | --- |
 | Send automatic replies | Switches the automatic replies of the project on and off. The rules are kept. |
-| Reply as | The account in whose name the reply is posted. It needs the permission `Create Comment` in the project and must not be banned or a reporter. |
+| Reply as | The account in whose name the reply is posted. It must be an agent of the project and must not be banned. Add a service account to the agents of the project to use it. |
 | Time zone | The time zone for the periods and the business hours of all rules of the project. |
 | Cooldown | After an automatic reply, further customer replies in the same ticket are not answered again for this number of hours (1 to 720, default 24). |
 
@@ -149,7 +149,7 @@ After the app is installed or updated, disconnect and reconnect the assistant, o
 - One customer gets at most 5 automatic replies per hour across all tickets and projects. This stops loops with auto responders that open a new ticket with every message and limits what a flood of tickets can trigger.
 - The summary of the ticket and the name of the customer are inserted as plain text: Markdown, links and mentions in them are not rendered.
 - The reply is sent by a scheduled rule of the app that runs every minute, so the customer gets it within about a minute. It is posted as a comment in the name of the selected account, and YouTrack notifies the customer as for every other reply.
-- If the account is banned, deleted or no longer allowed to comment at that time, or if the rule was deleted or switched off in the meantime, no reply is sent. The reason is shown in the settings of the project and written to the log of the app. The reply is not sent later.
+- If the account is banned, deleted or no longer an agent of the project at that time, or if the rule was deleted or switched off in the meantime, no reply is sent. The reason is shown in the settings of the project and written to the log of the app. The reply is not sent later.
 
 > [!NOTE]
 > Always install updates over the existing app. Deleting the app deletes the settings and the rules of all projects.
