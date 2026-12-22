@@ -5,6 +5,12 @@ function failure(code, params) {
   return error;
 }
 
+function describe(error) {
+  const message = String(error && error.message ? error.message : error);
+  return error && error.stack ? message + '\n' + error.stack : message;
+}
+
 module.exports = {
+  describe: describe,
   failure: failure
 };

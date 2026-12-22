@@ -11,11 +11,13 @@ const MAX_ISSUES_PER_RUN = 50;
 
 function pendingQuery() {
   const ids = [];
-  entities.Issue.findByExtensionProperties({autoReplyPending: true}).forEach((issue) => {
-    if (ids.length < MAX_ISSUES_PER_RUN) {
-      ids.push(issue.id);
+  const pending = entities.Issue.findByExtensionProperties({autoReplyPending: true}).values();
+  for (let item = pending.next(); !item.done; item = pending.next()) {
+    ids.push(item.value.id);
+    if (ids.length === MAX_ISSUES_PER_RUN) {
+      break;
     }
-  });
+  }
   return ids.length > 0 ? 'issue id: ' + ids.join(', ') : NO_ISSUES;
 }
 
@@ -63,7 +65,7 @@ function dispatch(issue, now) {
     common.recordSent(project, issue, now);
   } catch (e) {
     const reason = i18n.errorMessage('en', e);
-    console.error(common.LOG_PREFIX + 'automatic reply in ' + issue.id + ' failed: ' + reason);
+    console.error(common.LOG_PREFIX + 'automatic reply in ' + issue.id + ' failed: ' + (i18n.isKnown(e) ? reason : errors.describe(e)));
     common.writeState(issue, queue.drop(state));
     common.recordError(project, issue, reason, now);
   }

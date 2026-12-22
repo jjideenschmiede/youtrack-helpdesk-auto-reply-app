@@ -1,6 +1,6 @@
 const MESSAGES = {
   de: {
-    unknownError: 'Unbekannter Fehler.',
+    unknownError: 'Unerwarteter Fehler. Die Details stehen im Log der App.',
     invalidBody: 'Ungültiger Request-Body.',
     notHelpdesk: 'Automatische Antworten gibt es nur in Helpdesk-Projekten.',
     projectNotFound: 'Das Projekt {project} wurde nicht gefunden.',
@@ -30,7 +30,7 @@ const MESSAGES = {
     ruleUnavailable: 'Die Regel gibt es nicht mehr oder sie ist deaktiviert.'
   },
   en: {
-    unknownError: 'Unknown error.',
+    unknownError: 'Unexpected error. The details are in the log of the app.',
     invalidBody: 'Invalid request body.',
     notHelpdesk: 'Automatic replies are only available in helpdesk projects.',
     projectNotFound: 'The project {project} was not found.',
@@ -82,14 +82,11 @@ function translate(lang, key, params) {
 }
 
 function isKnown(error) {
-  return !!(error && error.code && MESSAGES.en[error.code]);
+  return !!error && typeof error.code === 'string' && Object.prototype.hasOwnProperty.call(MESSAGES.en, error.code);
 }
 
 function errorMessage(lang, error) {
-  if (isKnown(error)) {
-    return translate(lang, error.code, error.params);
-  }
-  return error && error.message ? String(error.message) : translate(lang, 'unknownError');
+  return isKnown(error) ? translate(lang, error.code, error.params) : translate(lang, 'unknownError');
 }
 
 module.exports = {

@@ -15,11 +15,10 @@ function respond(ctx, produce) {
   try {
     ctx.response.json(produce(lang));
   } catch (e) {
-    const message = i18n.errorMessage(lang, e);
     if (!i18n.isKnown(e)) {
-      console.error(LOG_PREFIX + message + (e && e.stack ? '\n' + e.stack : ''));
+      console.error(LOG_PREFIX + 'request failed: ' + errors.describe(e));
     }
-    ctx.response.json({error: message});
+    ctx.response.json({error: i18n.errorMessage(lang, e)});
   }
 }
 

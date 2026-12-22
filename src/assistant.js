@@ -14,7 +14,7 @@ function run(ctx, action) {
     return action(lang);
   } catch (e) {
     if (!i18n.isKnown(e)) {
-      console.error(common.LOG_PREFIX + 'tool failed: ' + (e && e.message ? e.message : e));
+      console.error(common.LOG_PREFIX + 'tool failed: ' + errors.describe(e));
     }
     throw new Error(i18n.errorMessage(lang, e));
   }
