@@ -139,6 +139,8 @@ claude mcp add --transport http youtrack "https://youtrack.example.com/mcp?custo
 }
 ```
 
+After the app is installed or updated, disconnect and reconnect the assistant, otherwise it doesn't see new tools.
+
 ## Sending
 
 - A new ticket is answered when its reporter is not an agent of the project. A ticket gets at most one automatic reply for its creation.
