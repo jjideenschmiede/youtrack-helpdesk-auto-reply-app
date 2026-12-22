@@ -1,0 +1,26 @@
+{
+  "entityTypeExtensions": [
+    {
+      "entityType": "Project",
+      "properties": {
+        "autoReplyConfig": {
+          "type": "string"
+        },
+        "autoReplyStatus": {
+          "type": "string"
+        }
+      }
+    },
+    {
+      "entityType": "Issue",
+      "properties": {
+        "autoReplyState": {
+          "type": "string"
+        },
+        "autoReplyPending": {
+          "type": "boolean"
+        }
+      }
+    }
+  ]
+}

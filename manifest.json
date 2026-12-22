@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json.schemastore.org/youtrack-app.json",
+  "name": "helpdesk-auto-reply",
+  "title": "Helpdesk Auto Reply",
+  "description": "Automatic replies for helpdesk tickets: answer new tickets and customer replies with a text of your choice, always, during a period such as company holidays or outside your business hours. The reply is posted as a public comment in the name of a service account or any other user. AI assistants can read the settings, save rules and switch the replies on and off via MCP tools.",
+  "version": "0.1.0",
+  "vendor": {
+    "name": "J&J Ideenschmiede GmbH",
+    "url": "https://jj-ideenschmiede.de",
+    "email": "support@jj-ideenschmiede.de"
+  },
+  "icon": "icon.svg",
+  "aiToolPrefix": "helpdesk_auto_reply",
+  "minYouTrackVersion": "2026.2.0",
+  "widgets": [
+    {
+      "key": "auto-reply",
+      "name": "Auto Reply",
+      "indexPath": "auto-reply/index.html",
+      "extensionPoint": "PROJECT_SETTINGS",
+      "description": "Configures the automatic replies of the helpdesk project: the account that replies, the time zone and the rules with their periods and texts.",
+      "permissions": [
+        "UPDATE_PROJECT"
+      ]
+    }
+  ]
+}

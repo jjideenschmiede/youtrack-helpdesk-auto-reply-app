@@ -1,0 +1,74 @@
+const entities = require('@jetbrains/youtrack-scripting-api/entities');
+const common = require('./common');
+const config = require('./config');
+const errors = require('./errors');
+const i18n = require('./i18n');
+const queue = require('./queue');
+const template = require('./template');
+
+const NO_ISSUES = 'created: 1970-01-01';
+const MAX_ISSUES_PER_RUN = 50;
+
+function pendingQuery() {
+  const ids = [];
+  entities.Issue.findByExtensionProperties({autoReplyPending: true}).forEach((issue) => {
+    if (ids.length < MAX_ISSUES_PER_RUN) {
+      ids.push(issue.id);
+    }
+  });
+  return ids.length > 0 ? 'issue id: ' + ids.join(', ') : NO_ISSUES;
+}
+
+function send(issue, settings, pending) {
+  const project = issue.project;
+  const rule = config.findRule(settings, pending.ruleId);
+  if (!rule || !rule.enabled) {
+    throw errors.failure('ruleUnavailable');
+  }
+  const author = common.resolveAuthor(settings.author, project);
+  const reporter = issue.reporter;
+  const comment = issue.addComment(template.render(rule.text, {
+    ticketId: issue.id,
+    summary: issue.summary,
+    reporter: reporter ? reporter.visibleName : '',
+    project: project.name
+  }), author);
+  if (comment) {
+    comment.permittedGroups.clear();
+    comment.permittedUsers.clear();
+  }
+}
+
+function dispatch(issue, now) {
+  const state = common.readState(issue);
+  if (!state.pending) {
+    common.writeState(issue, state);
+    return;
+  }
+  const project = issue.project;
+  const settings = common.readConfig(project);
+  if (!common.isHelpdesk(project) || !settings.enabled) {
+    common.writeState(issue, queue.drop(state));
+    return;
+  }
+  try {
+    send(issue, settings, state.pending);
+    common.writeState(issue, queue.markSent(state, now));
+    common.recordSent(project, issue, now);
+  } catch (e) {
+    const reason = i18n.errorMessage('en', e);
+    console.error(common.LOG_PREFIX + 'automatic reply in ' + issue.id + ' failed: ' + reason);
+    common.writeState(issue, queue.drop(state));
+    common.recordError(project, issue, reason, now);
+  }
+}
+
+exports.rule = entities.Issue.onSchedule({
+  title: 'Send automatic replies in helpdesk tickets',
+  cron: '0 * * * * ?',
+  search: pendingQuery,
+  action: (ctx) => {
+    dispatch(ctx.issue, Date.now());
+  },
+  requirements: {}
+});

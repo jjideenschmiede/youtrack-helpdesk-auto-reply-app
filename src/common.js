@@ -1,0 +1,196 @@
+const entities = require('@jetbrains/youtrack-scripting-api/entities');
+const dateTime = require('@jetbrains/youtrack-scripting-api/date-time');
+const config = require('./config');
+const errors = require('./errors');
+const i18n = require('./i18n');
+const queue = require('./queue');
+const schedule = require('./schedule');
+
+const LOG_PREFIX = 'helpdesk-auto-reply: ';
+const LOCAL_FORMAT = 'yyyy-MM-dd\'T\'HH:mm';
+const MAX_ERROR = 500;
+
+function respond(ctx, produce) {
+  const lang = i18n.language(ctx);
+  try {
+    ctx.response.json(produce(lang));
+  } catch (e) {
+    const message = i18n.errorMessage(lang, e);
+    if (!i18n.isKnown(e)) {
+      console.error(LOG_PREFIX + message + (e && e.stack ? '\n' + e.stack : ''));
+    }
+    ctx.response.json({error: message});
+  }
+}
+
+function requestBody(ctx) {
+  try {
+    return ctx.request.json() || {};
+  } catch {
+    throw errors.failure('invalidBody');
+  }
+}
+
+function typeNameOf(type) {
+  return String((type && type.typeName) || '').toLowerCase();
+}
+
+function isHelpdesk(project) {
+  const current = typeNameOf(project && project.projectType);
+  return !!current && current === typeNameOf(entities.ProjectType.HELPDESK);
+}
+
+function isReporter(user) {
+  try {
+    const current = typeNameOf(user.type);
+    return !!current && current === typeNameOf(entities.UserType.REPORTER);
+  } catch {
+    return false;
+  }
+}
+
+function isCustomer(user, project, authorLogin) {
+  if (!user || user.isSystem || user.login === 'guest' || user.login === authorLogin) {
+    return false;
+  }
+  return !project.isAgent(user);
+}
+
+function localTime(timestamp, timeZone) {
+  return timeZone ? dateTime.format(timestamp, LOCAL_FORMAT, timeZone) : dateTime.format(timestamp, LOCAL_FORMAT);
+}
+
+function checkTimeZone(timeZone, expectedLocal) {
+  let local = null;
+  try {
+    local = localTime(Date.now(), timeZone);
+  } catch {
+    local = null;
+  }
+  if (!schedule.parseLocal(local) || (schedule.parseLocal(expectedLocal) && !schedule.isSameMoment(local, expectedLocal))) {
+    throw errors.failure('timeZoneInvalid', {timeZone: timeZone});
+  }
+}
+
+function resolveAuthor(login, project) {
+  if (!login) {
+    throw errors.failure('authorRequired');
+  }
+  const author = entities.User.findByLogin(login);
+  if (!author) {
+    throw errors.failure('authorNotFound', {login: login});
+  }
+  if (author.isBanned) {
+    throw errors.failure('authorBanned', {login: login});
+  }
+  if (isReporter(author) || !author.hasPermission('CREATE_COMMENT', project)) {
+    throw errors.failure('authorNotAllowed', {login: login});
+  }
+  return author;
+}
+
+function readConfig(project) {
+  return config.parse(project.extensionProperties.autoReplyConfig);
+}
+
+function readUpdate(project) {
+  let stored = null;
+  try {
+    stored = JSON.parse(project.extensionProperties.autoReplyConfig || 'null');
+  } catch {
+    stored = null;
+  }
+  if (!stored || typeof stored.updatedBy !== 'string' || !stored.updatedBy) {
+    return null;
+  }
+  const user = entities.User.findByLogin(stored.updatedBy);
+  return {
+    login: stored.updatedBy,
+    name: user ? user.visibleName || user.login : stored.updatedBy,
+    at: Number(stored.updatedAt) || null,
+    assisted: stored.updatedAssisted === true
+  };
+}
+
+function saveConfig(project, value, user, assisted) {
+  const stored = Object.assign({}, value, {
+    updatedBy: user ? user.login : '',
+    updatedAt: Date.now()
+  }, assisted ? {updatedAssisted: true} : {});
+  project.extensionProperties.autoReplyConfig = JSON.stringify(stored);
+  clearError(project);
+}
+
+function canManage(user, project) {
+  return !!user && user.login !== 'guest' && user.hasPermission('UPDATE_PROJECT', project);
+}
+
+function readState(issue) {
+  return queue.parse(issue.extensionProperties.autoReplyState);
+}
+
+function writeState(issue, state) {
+  issue.extensionProperties.autoReplyState = queue.serialize(state);
+  const pending = !!state.pending;
+  if (!!issue.extensionProperties.autoReplyPending !== pending) {
+    issue.extensionProperties.autoReplyPending = pending;
+  }
+}
+
+function readStatus(project) {
+  const empty = {sent: 0, lastSentAt: null, lastSentIssue: null, lastError: null, lastErrorAt: null, lastErrorIssue: null};
+  try {
+    const stored = JSON.parse(project.extensionProperties.autoReplyStatus || 'null');
+    return stored && typeof stored === 'object' ? Object.assign(empty, stored) : empty;
+  } catch {
+    return empty;
+  }
+}
+
+function recordSent(project, issue, now) {
+  const status = readStatus(project);
+  status.sent = (Number(status.sent) || 0) + 1;
+  status.lastSentAt = now;
+  status.lastSentIssue = issue.id;
+  project.extensionProperties.autoReplyStatus = JSON.stringify(status);
+}
+
+function recordError(project, issue, message, now) {
+  const status = readStatus(project);
+  status.lastError = String(message || '').slice(0, MAX_ERROR);
+  status.lastErrorAt = now;
+  status.lastErrorIssue = issue.id;
+  project.extensionProperties.autoReplyStatus = JSON.stringify(status);
+}
+
+function clearError(project) {
+  const status = readStatus(project);
+  if (status.lastError) {
+    status.lastError = null;
+    status.lastErrorAt = null;
+    status.lastErrorIssue = null;
+    project.extensionProperties.autoReplyStatus = JSON.stringify(status);
+  }
+}
+
+module.exports = {
+  LOG_PREFIX: LOG_PREFIX,
+  canManage: canManage,
+  checkTimeZone: checkTimeZone,
+  clearError: clearError,
+  isCustomer: isCustomer,
+  isHelpdesk: isHelpdesk,
+  isReporter: isReporter,
+  localTime: localTime,
+  readConfig: readConfig,
+  readState: readState,
+  readStatus: readStatus,
+  readUpdate: readUpdate,
+  recordError: recordError,
+  recordSent: recordSent,
+  requestBody: requestBody,
+  resolveAuthor: resolveAuthor,
+  respond: respond,
+  saveConfig: saveConfig,
+  writeState: writeState
+};

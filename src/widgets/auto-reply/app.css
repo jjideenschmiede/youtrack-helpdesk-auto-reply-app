@@ -1,0 +1,203 @@
+@import url('../common/common.css');
+
+.settings {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--ring-unit) * 2);
+  max-width: 800px;
+  padding: calc(var(--ring-unit) * 2) calc(var(--ring-unit) * 3) calc(var(--ring-unit) * 4);
+}
+
+.settings-intro {
+  max-width: 640px;
+  margin: 0;
+  color: var(--ring-secondary-color);
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  column-gap: calc(var(--ring-unit) * 2);
+  row-gap: calc(var(--ring-unit) * 1.5);
+  align-items: start;
+}
+
+.settings-label {
+  padding-top: 2px;
+  line-height: var(--ring-line-height);
+  color: var(--ring-text-color);
+}
+
+.settings-control {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--ring-unit) / 2);
+  min-width: 0;
+}
+
+.settings-help {
+  max-width: 480px;
+  color: var(--ring-secondary-color);
+  font-size: var(--ring-font-size-smaller);
+  line-height: var(--ring-line-height-lowest);
+}
+
+.settings-help--error {
+  color: var(--ring-error-color);
+}
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ring-unit);
+  align-items: center;
+}
+
+.settings-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--ring-unit) / 2);
+}
+
+.settings-meta .settings-help {
+  max-width: none;
+}
+
+.settings-ai-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 20px;
+  padding: 0 var(--ring-unit);
+  border-radius: var(--ring-border-radius);
+  color: var(--ring-purple-text-color);
+  background-color: var(--ring-purple-container-light-color);
+  font-size: var(--ring-font-size-smaller);
+  font-weight: normal;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ring-unit);
+  padding-top: calc(var(--ring-unit) * 2);
+  border-top: 1px solid var(--ring-line-color);
+}
+
+.settings-section-title {
+  margin: 0;
+  font-size: var(--ring-font-size);
+  font-weight: 600;
+  line-height: var(--ring-line-height);
+}
+
+.settings-section-text {
+  max-width: 560px;
+  margin: 0;
+  color: var(--ring-secondary-color);
+}
+
+.rules {
+  display: flex;
+  flex-direction: column;
+  margin: var(--ring-unit) 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--ring-line-color);
+}
+
+.rule {
+  border-top: 1px solid var(--ring-line-color);
+}
+
+.rule-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: calc(var(--ring-unit) * 1.5);
+  align-items: center;
+  min-height: calc(var(--ring-unit) * 5);
+  padding: calc(var(--ring-unit) / 2) 0;
+}
+
+.rule-summary {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rule-name {
+  font-weight: 600;
+}
+
+.rule--off .rule-name {
+  color: var(--ring-secondary-color);
+  font-weight: normal;
+}
+
+.rule-summary .settings-help {
+  max-width: none;
+}
+
+.rule-badge {
+  padding: 0 var(--ring-unit);
+  border-radius: var(--ring-border-radius);
+  color: var(--ring-success-color);
+  background-color: var(--ring-added-background-color);
+  font-size: var(--ring-font-size-smaller);
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.rule-actions {
+  display: inline-flex;
+  gap: calc(var(--ring-unit) * 1.5);
+  align-items: center;
+}
+
+.rule-actions .ring-button-inline {
+  --ring-button-text-color: var(--ring-icon-secondary-color);
+}
+
+.rule-actions .ring-button-inline:hover,
+.rule-actions .ring-button-inline:focus-visible {
+  --ring-button-text-color: var(--ar-hover-accent-color);
+  --ring-button-background-color: transparent;
+}
+
+.rule-editor {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--ring-unit) * 2);
+  padding: calc(var(--ring-unit) * 1.5) 0 calc(var(--ring-unit) * 2.5);
+}
+
+.rule-editor .settings-control:has(.rule-text) {
+  align-items: stretch;
+}
+
+.rule-editor .rule-text textarea {
+  min-height: calc(var(--ring-unit) * 15);
+  resize: vertical;
+}
+
+.rule-editor .settings-control:has(.rule-text) .settings-help {
+  max-width: none;
+}
+
+.rule-placeholders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--ring-unit) / 2) calc(var(--ring-unit) * 1.5);
+  align-items: center;
+}
+
+@media (max-width: 560px) {
+  .settings-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

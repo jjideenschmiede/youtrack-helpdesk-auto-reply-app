@@ -1,0 +1,38 @@
+html,
+body {
+  overflow-x: hidden;
+}
+
+body {
+  margin: 0;
+  color: var(--ring-text-color);
+  font-family: var(--ring-font-family);
+  font-size: var(--ring-font-size);
+  line-height: var(--ring-line-height);
+}
+
+:root:root,
+:root .ring-ui-theme-dark {
+  --ring-link-hover-color: light-dark(#ff008c, #d671b3);
+  --ar-hover-accent-color: var(--ring-link-hover-color);
+}
+
+.ar-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ring-unit);
+  align-items: center;
+}
+
+.ar-ellipsis {
+  overflow: hidden;
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ar-centered {
+  display: flex;
+  justify-content: center;
+  padding: calc(var(--ring-unit) * 2);
+}
