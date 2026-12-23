@@ -3,15 +3,25 @@ import process from 'node:process';
 
 const [notesPath, manifestPath] = process.argv.slice(2);
 
-function escapeHtml(text) {
+function escapeHtml(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-function sentence(text) {
+function sentence(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-const sections = [];
+interface Section {
+  title: string;
+  items: string[];
+}
+
+interface Manifest {
+  changeNotes?: string;
+  [key: string]: unknown;
+}
+
+const sections: Section[] = [];
 fs.readFileSync(notesPath, 'utf8').split('\n').forEach((line) => {
   if (line.startsWith('## ')) {
     sections.push({title: line.slice(3).replace(/^[^A-Za-z]+/, ''), items: []});
@@ -25,7 +35,7 @@ const html = sections
     section.items.map((item) => '<li>' + escapeHtml(item) + '</li>').join('') + '</ul>')
   .join('');
 
-const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as Manifest;
 if (html) {
   manifest.changeNotes = html.slice(0, 65000);
   fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');

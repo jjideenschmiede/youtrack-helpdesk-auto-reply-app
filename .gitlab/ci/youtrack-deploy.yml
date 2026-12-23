@@ -1,6 +1,6 @@
 youtrack-deploy:
   stage: deploy
-  image: node:22
+  image: node:24
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
   needs:

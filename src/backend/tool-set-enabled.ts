@@ -1,9 +1,10 @@
-const assistant = require('./assistant');
-const common = require('./common');
-const config = require('./config');
-const errors = require('./errors');
+import type {Config} from '../shared/types';
+import * as assistant from './assistant';
+import * as common from './common';
+import * as config from './config';
+import {failure} from './errors';
 
-exports.aiTool = {
+export const aiTool: assistant.Tool = {
   name: 'set_enabled',
   description: 'Switches the automatic replies of a YouTrack helpdesk project on or off in the Helpdesk Auto Reply app, or one rule of the project ' +
     'when rule is passed. Rules and texts are kept. Switching the project on requires that the account that replies and the time zone are ' +
@@ -26,17 +27,17 @@ exports.aiTool = {
     openWorldHint: false
   },
   execute: (ctx) => assistant.run(ctx, () => {
-    const args = ctx.arguments || {};
+    const args: Record<string, unknown> = ctx.arguments || {};
     if (typeof args.enabled !== 'boolean') {
-      throw errors.failure('enabledRequired');
+      throw failure('enabledRequired');
     }
     const project = assistant.requireProject(ctx, args.project);
     const settings = common.readConfig(project);
-    let next;
+    let next: Config;
     if (args.rule) {
       next = config.setRuleEnabled(settings, assistant.requireRule(project, settings, args.rule), args.enabled).config;
     } else {
-      next = config.normalize(Object.assign({}, settings, {enabled: args.enabled}));
+      next = config.normalize({...settings, enabled: args.enabled});
       if (next.enabled) {
         common.checkTimeZone(next.timeZone);
         common.resolveAuthor(next.author, project);

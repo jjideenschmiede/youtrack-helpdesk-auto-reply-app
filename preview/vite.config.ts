@@ -4,6 +4,6 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
-  root: resolve(__dirname, '..'),
+  root: resolve(import.meta.dirname, '..'),
   server: {port: 5198, strictPort: true}
 });

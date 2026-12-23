@@ -1,11 +1,12 @@
-const assistant = require('./assistant');
-const common = require('./common');
-const config = require('./config');
+import * as assistant from './assistant';
+import * as common from './common';
+import * as config from './config';
 
-function readSchedule(input) {
-  if (!input || typeof input !== 'object') {
+function readSchedule(value: unknown): Record<string, unknown> | undefined {
+  if (!value || typeof value !== 'object') {
     return undefined;
   }
+  const input = value as Record<string, unknown>;
   return {
     type: input.type,
     from: input.from,
@@ -16,10 +17,11 @@ function readSchedule(input) {
   };
 }
 
-function readWait(input) {
-  if (!input || typeof input !== 'object') {
+function readWait(value: unknown): Record<string, unknown> | undefined {
+  if (!value || typeof value !== 'object') {
     return undefined;
   }
+  const input = value as Record<string, unknown>;
   return {
     type: input.type,
     hours: input.hours,
@@ -28,7 +30,7 @@ function readWait(input) {
   };
 }
 
-exports.aiTool = {
+export const aiTool: assistant.Tool = {
   name: 'save_rule',
   description: 'Creates a rule for automatic replies in a YouTrack helpdesk project or changes an existing one in the Helpdesk Auto Reply app, ' +
     'for example an absence note for the company holidays. Pass rule to change an existing rule; values you leave out stay as they are. ' +
@@ -100,7 +102,7 @@ exports.aiTool = {
     openWorldHint: false
   },
   execute: (ctx) => assistant.run(ctx, () => {
-    const args = ctx.arguments || {};
+    const args: Record<string, unknown> = ctx.arguments || {};
     const project = assistant.requireProject(ctx, args.project);
     const settings = common.readConfig(project);
     const existing = args.rule ? assistant.requireRule(project, settings, args.rule) : null;

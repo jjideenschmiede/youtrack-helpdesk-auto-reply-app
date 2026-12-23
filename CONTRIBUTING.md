@@ -16,7 +16,7 @@ Pull requests are welcome, but they cannot be merged on GitHub directly. We revi
 ## Development
 
 > [!NOTE]
-> You need to have Node.js and npm installed to install, build, and pack the app.
+> You need Node.js 24 or newer and npm to install, build, and pack the app. All code is TypeScript, please do not add JavaScript files.
 
 Install the dependencies:
 
@@ -34,6 +34,8 @@ Check the code:
 
 ```bash
 npm run lint
+npm run typecheck
+npm test
 ```
 
 ## Commit Messages

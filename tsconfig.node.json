@@ -1,22 +1,37 @@
 {
   "compilerOptions": {
-    "target": "ES2022",
-    "lib": ["ES2023"],
+    "target": "ES2023",
+    "lib": [
+      "ES2023"
+    ],
     "module": "ESNext",
-    "skipLibCheck": true,
-
-    /* Bundler mode */
     "moduleResolution": "bundler",
+    "moduleDetection": "force",
     "allowImportingTsExtensions": true,
     "isolatedModules": true,
-    "moduleDetection": "force",
+    "skipLibCheck": true,
     "noEmit": true,
-
-    /* Linting */
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "noFallthroughCasesInSwitch": true
+    "noFallthroughCasesInSwitch": true,
+    "types": [
+      "node",
+      "@jetbrains/youtrack-workflow-types/scripting-api"
+    ]
   },
-  "include": ["vite.config.ts"]
+  "include": [
+    "vite.config.ts",
+    "vite.config.backend.ts",
+    "vitest.config.ts",
+    "eslint.config.ts",
+    "preview/vite.config.ts",
+    ".gitlab/ci/*.ts",
+    "test",
+    "src/backend",
+    "src/shared"
+  ],
+  "exclude": [
+    "src/backend/globals.d.ts"
+  ]
 }

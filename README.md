@@ -1,6 +1,6 @@
 # YouTrack Helpdesk Auto Reply App
 
-A YouTrack app for helpdesk projects: answer new tickets and customer replies automatically, always, during a period such as company holidays or outside your business hours. The reply is posted as a public comment in the name of a service account or an agent.
+A YouTrack app for helpdesk projects: answer new tickets and customer replies automatically, always, during a period such as company holidays or outside your business hours, and follow up on tickets that nobody answered in time. The reply is posted as a public comment in the name of a service account or an agent.
 
 ---
 
@@ -181,9 +181,9 @@ After the app is installed or updated, disconnect and reconnect the assistant, o
 ## Development
 
 > [!NOTE]
-> You need to have Node.js and npm installed to install, build, and pack the app.
+> You need Node.js 24 or newer and npm to install, build, and pack the app.
 
-You can clone this repository and build the app locally. Make sure you have Node.js and npm installed. Install the dependencies and build the app using:
+The app is written in TypeScript throughout: the rules, the HTTP handler and the MCP tools in `src/backend`, the widget in `src/widgets`, the types they share in `src/shared`, and the tests, the build configuration and the CI scripts as well. You can clone this repository and build the app locally. Install the dependencies and build the app using:
 
 ```bash
 npm install
@@ -195,7 +195,7 @@ After that, you can run the following command to build the app:
 npm run build
 ```
 
-`npm run build` type-checks the widget, bundles it into `dist` and validates the app package. The unit tests for the schedules, the validation of the settings, the queue and the rules run with:
+`npm run build` type-checks the whole project, compiles the backend to the CommonJS scripts that YouTrack runs, bundles the widget into `dist` and validates the app package. `npm run typecheck` and `npm run lint` run the checks on their own. The unit tests for the schedules, the validation of the settings, the queue and the rules run with Vitest:
 
 ```bash
 npm test

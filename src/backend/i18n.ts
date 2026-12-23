@@ -1,4 +1,8 @@
-const MESSAGES = {
+import type {Params} from './errors';
+
+export type Language = 'de' | 'en';
+
+const MESSAGES: Record<Language, Record<string, string>> = {
   de: {
     unknownError: 'Unerwarteter Fehler. Die Details stehen im Log der App.',
     invalidBody: 'Ungültiger Request-Body.',
@@ -69,12 +73,16 @@ const MESSAGES = {
   }
 };
 
-function normalizeLanguage(value) {
+export function normalizeLanguage(value: unknown): Language {
   const text = String(value || '').trim().toLowerCase();
   return /^(de([_-]|$)|german|deutsch)/.test(text) ? 'de' : 'en';
 }
 
-function language(ctx) {
+interface LanguageSource {
+  request: {getParameter(name: string): string | null | undefined};
+}
+
+export function language(ctx: LanguageSource): Language {
   try {
     return normalizeLanguage(ctx.request.getParameter('lang'));
   } catch {
@@ -82,25 +90,18 @@ function language(ctx) {
   }
 }
 
-function translate(lang, key, params) {
+export function translate(lang: unknown, key: string, params?: Params | null): string {
   const messages = MESSAGES[normalizeLanguage(lang)];
   const template = messages[key] || MESSAGES.en[key] || key;
-  const values = params || {};
-  return template.replace(/\{(\w+)\}/g, (match, name) => (values[name] === undefined ? match : String(values[name])));
+  const values = params ?? {};
+  return template.replace(/\{(\w+)\}/g, (match: string, name: string) => (values[name] === undefined ? match : String(values[name])));
 }
 
-function isKnown(error) {
-  return !!error && typeof error.code === 'string' && Object.prototype.hasOwnProperty.call(MESSAGES.en, error.code);
+export function isKnown(error: unknown): error is {code: string; params?: Params} {
+  const candidate = error as {code?: unknown} | null | undefined;
+  return !!candidate && typeof candidate.code === 'string' && Object.prototype.hasOwnProperty.call(MESSAGES.en, candidate.code);
 }
 
-function errorMessage(lang, error) {
+export function errorMessage(lang: unknown, error: unknown): string {
   return isKnown(error) ? translate(lang, error.code, error.params) : translate(lang, 'unknownError');
 }
-
-module.exports = {
-  errorMessage: errorMessage,
-  isKnown: isKnown,
-  language: language,
-  normalizeLanguage: normalizeLanguage,
-  translate: translate
-};

@@ -1,6 +1,6 @@
-const assistant = require('./assistant');
+import * as assistant from './assistant';
 
-exports.aiTool = {
+export const aiTool: assistant.Tool = {
   name: 'get',
   description: 'Returns the automatic replies of a YouTrack helpdesk project from the Helpdesk Auto Reply app: whether they are switched on, ' +
     'the account that replies, the time zone, the cooldown and all rules in their order with trigger, schedule and reply text. ' +
@@ -23,7 +23,7 @@ exports.aiTool = {
     openWorldHint: false
   },
   execute: (ctx) => assistant.run(ctx, () => {
-    const args = ctx.arguments || {};
+    const args: Record<string, unknown> = ctx.arguments || {};
     return assistant.describe(assistant.requireProject(ctx, args.project));
   })
 };

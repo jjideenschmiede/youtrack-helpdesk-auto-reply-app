@@ -1,6 +1,6 @@
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const config = require('../src/config');
+import {test} from 'vitest';
+import assert from 'node:assert/strict';
+import * as config from '../src/backend/config';
 
 const HOLIDAYS = {
   id: 'holidays',
@@ -65,13 +65,13 @@ test('rejects a missing configuration and unknown rule options', () => {
 
 test('the first enabled rule that fits the trigger and the time wins', () => {
   const settings = config.normalize(VALID);
-  assert.equal(config.match(settings, 'created', '2026-12-25T12:00').id, 'holidays');
-  assert.equal(config.match(settings, 'reply', '2026-12-25T12:00').id, 'holidays');
-  assert.equal(config.match(settings, 'created', '2026-12-21T20:00').id, 'night');
+  assert.equal(config.match(settings, 'created', '2026-12-25T12:00')?.id, 'holidays');
+  assert.equal(config.match(settings, 'reply', '2026-12-25T12:00')?.id, 'holidays');
+  assert.equal(config.match(settings, 'created', '2026-12-21T20:00')?.id, 'night');
   assert.equal(config.match(settings, 'reply', '2026-12-21T20:00'), null);
   assert.equal(config.match(settings, 'created', '2026-12-21T12:00'), null);
   settings.rules[0].enabled = false;
-  assert.equal(config.match(settings, 'created', '2026-12-25T20:00').id, 'night');
+  assert.equal(config.match(settings, 'created', '2026-12-25T20:00')?.id, 'night');
 });
 
 test('parses stored values defensively', () => {
@@ -87,8 +87,8 @@ test('parses stored values defensively', () => {
 
 test('finds rules by id or name and saves changes to a rule', () => {
   const settings = config.normalize(VALID);
-  assert.equal(config.findRuleByReference(settings, 'night').name, 'Outside business hours');
-  assert.equal(config.findRuleByReference(settings, 'company HOLIDAYS').id, 'holidays');
+  assert.equal(config.findRuleByReference(settings, 'night')?.name, 'Outside business hours');
+  assert.equal(config.findRuleByReference(settings, 'company HOLIDAYS')?.id, 'holidays');
   assert.equal(config.findRuleByReference(settings, ''), null);
   assert.equal(config.findRuleByReference(settings, 'missing'), null);
 
@@ -144,7 +144,7 @@ test('switches a rule on and off and describes it', () => {
 const FOLLOW_UP = {id: 'late', name: 'No reply yet', trigger: 'unanswered', wait: {type: 'hours', hours: 6}, text: 'We are on it.'};
 const SLA = {id: 'sla', name: 'SLA at risk', trigger: 'unanswered', wait: {type: 'sla', field: ' First Reply ', before: 30}, text: 'We are on it.'};
 
-function followUps(rules) {
+function followUps(rules: unknown[]) {
   return config.normalize(Object.assign({}, VALID, {rules: rules}));
 }
 
@@ -152,7 +152,7 @@ test('a follow-up rule needs a valid waiting time', () => {
   const settings = followUps([FOLLOW_UP, SLA]);
   assert.deepEqual(settings.rules[0].wait, {type: 'hours', hours: 6, field: '', before: 0});
   assert.deepEqual(settings.rules[1].wait, {type: 'sla', hours: 6, field: 'First Reply', before: 30});
-  const broken = (wait) => () => followUps([Object.assign({}, FOLLOW_UP, {wait: wait})]);
+  const broken = (wait: unknown) => () => followUps([Object.assign({}, FOLLOW_UP, {wait: wait})]);
   assert.throws(broken({type: 'days'}), {code: 'waitInvalid'});
   assert.throws(broken({type: 'hours', hours: 0}), {code: 'waitHoursInvalid'});
   assert.throws(broken({type: 'hours', hours: 721}), {code: 'waitHoursInvalid'});
@@ -166,17 +166,17 @@ test('follow-up rules never answer new tickets or customer replies', () => {
   assert.equal(config.hasFollowUp(settings), true);
   assert.equal(config.hasFollowUp(followUps([HOLIDAYS])), false);
   assert.equal(config.hasFollowUp(followUps([Object.assign({}, FOLLOW_UP, {enabled: false})])), false);
-  assert.equal(config.match(settings, 'created', '2026-12-25T12:00').id, 'holidays');
+  assert.equal(config.match(settings, 'created', '2026-12-25T12:00')?.id, 'holidays');
   assert.equal(config.match(settings, 'created', '2027-02-01T12:00'), null);
-  assert.equal(config.match(settings, 'unanswered', '2026-12-25T12:00').id, 'late');
+  assert.equal(config.match(settings, 'unanswered', '2026-12-25T12:00')?.id, 'late');
 });
 
 test('the first follow-up rule that is active and due answers', () => {
   const night = Object.assign({}, SLA, {schedule: NIGHT.schedule});
   const settings = followUps([night, FOLLOW_UP]);
-  assert.equal(config.matchFollowUp(settings, '2026-12-28T12:00', () => true).id, 'late');
-  assert.equal(config.matchFollowUp(settings, '2026-12-28T20:00', () => true).id, 'sla');
-  assert.equal(config.matchFollowUp(settings, '2026-12-28T20:00', (rule) => rule.id === 'late').id, 'late');
+  assert.equal(config.matchFollowUp(settings, '2026-12-28T12:00', () => true)?.id, 'late');
+  assert.equal(config.matchFollowUp(settings, '2026-12-28T20:00', () => true)?.id, 'sla');
+  assert.equal(config.matchFollowUp(settings, '2026-12-28T20:00', (rule) => rule.id === 'late')?.id, 'late');
   assert.equal(config.matchFollowUp(settings, '2026-12-28T20:00', () => false), null);
   assert.deepEqual(config.describeRule(settings.rules[0], 1, null).wait, {type: 'sla', slaField: 'First Reply', minutesBefore: 30});
   assert.deepEqual(config.describeRule(settings.rules[1], 2, null).wait, {type: 'hours', hours: 6});

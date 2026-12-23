@@ -1,4 +1,3 @@
-import React from 'react';
 import type {HostAPI} from '../../../@types/globals';
 import {mount} from '../common/theme-root';
 import {App} from './app';

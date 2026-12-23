@@ -1,7 +1,7 @@
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const queue = require('../src/queue');
-const template = require('../src/template');
+import {test} from 'vitest';
+import assert from 'node:assert/strict';
+import * as queue from '../src/backend/queue';
+import * as template from '../src/backend/template';
 
 const NOW = 1800000000000;
 const HOUR = 3600000;
