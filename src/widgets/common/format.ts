@@ -1,5 +1,5 @@
 import {locale, t} from './i18n';
-import type {Schedule} from './types';
+import type {Rule, Schedule} from './types';
 
 const LOCAL = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
@@ -71,6 +71,21 @@ export function describeSchedule(schedule: Schedule): string {
     return t('summaryOutside', {days: describeDays(schedule.days), start: schedule.start, end: schedule.end});
   }
   return t('summaryAlways');
+}
+
+export function describeTrigger(rule: Rule): string {
+  if (rule.trigger === 'both') {
+    return `${t('triggerCreated')}, ${t('triggerReply')}`;
+  }
+  if (rule.trigger !== 'unanswered') {
+    return t(rule.trigger === 'created' ? 'triggerCreated' : 'triggerReply');
+  }
+  if (rule.wait.type === 'hours') {
+    return t('summaryUnansweredHours', {hours: rule.wait.hours});
+  }
+  return rule.wait.before > 0
+    ? t('summaryUnansweredSla', {minutes: rule.wait.before, field: rule.wait.field || '–'})
+    : t('summaryUnansweredDeadline', {field: rule.wait.field || '–'});
 }
 
 export function localNow(timeZone: string, now: number): string {

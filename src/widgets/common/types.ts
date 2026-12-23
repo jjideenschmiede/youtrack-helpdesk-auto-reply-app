@@ -1,4 +1,5 @@
-export type Trigger = 'created' | 'reply' | 'both';
+export type Trigger = 'created' | 'reply' | 'both' | 'unanswered';
+export type WaitType = 'hours' | 'sla';
 export type ScheduleType = 'always' | 'period' | 'outsideHours';
 
 export interface Schedule {
@@ -10,11 +11,19 @@ export interface Schedule {
   end: string;
 }
 
+export interface Wait {
+  type: WaitType;
+  hours: number;
+  field: string;
+  before: number;
+}
+
 export interface Rule {
   id: string;
   name: string;
   enabled: boolean;
   trigger: Trigger;
+  wait: Wait;
   schedule: Schedule;
   text: string;
 }
@@ -56,6 +65,9 @@ export interface Limits {
   maxName: number;
   minCooldown: number;
   maxCooldown: number;
+  minWait: number;
+  maxWait: number;
+  maxBefore: number;
 }
 
 export interface SettingsView {
@@ -66,4 +78,5 @@ export interface SettingsView {
   updated?: Update | null;
   limits: Limits;
   placeholders: string[];
+  timerFields: string[];
 }

@@ -27,6 +27,10 @@ const MESSAGES = {
     daysRequired: 'Die Regel „{name}“ braucht mindestens einen Geschäftstag.',
     scheduleInvalid: 'Die Regel „{name}“ hat einen unbekannten Zeitplan.',
     triggerInvalid: 'Die Regel „{name}“ hat einen unbekannten Auslöser.',
+    waitInvalid: 'Die Wartezeit der Regel „{name}“ ist ungültig.',
+    waitHoursInvalid: 'Die Wartezeit der Regel „{name}“ muss zwischen {min} und {max} Stunden liegen.',
+    waitBeforeInvalid: 'Der Vorlauf der Regel „{name}“ muss zwischen 0 und {max} Minuten liegen.',
+    waitFieldRequired: 'Die Regel „{name}“ braucht das SLA-Feld mit der Frist.',
     ruleUnavailable: 'Die Regel gibt es nicht mehr oder sie ist deaktiviert.'
   },
   en: {
@@ -57,6 +61,10 @@ const MESSAGES = {
     daysRequired: 'The rule "{name}" needs at least one business day.',
     scheduleInvalid: 'The rule "{name}" has an unknown schedule.',
     triggerInvalid: 'The rule "{name}" has an unknown trigger.',
+    waitInvalid: 'The waiting time of the rule "{name}" is invalid.',
+    waitHoursInvalid: 'The waiting time of the rule "{name}" must be between {min} and {max} hours.',
+    waitBeforeInvalid: 'The lead time of the rule "{name}" must be between 0 and {max} minutes.',
+    waitFieldRequired: 'The rule "{name}" needs the SLA field with the deadline.',
     ruleUnavailable: 'The rule no longer exists or is disabled.'
   }
 };

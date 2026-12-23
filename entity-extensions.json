@@ -19,6 +19,9 @@
         },
         "autoReplyPending": {
           "type": "boolean"
+        },
+        "autoReplyWaiting": {
+          "type": "boolean"
         }
       }
     },

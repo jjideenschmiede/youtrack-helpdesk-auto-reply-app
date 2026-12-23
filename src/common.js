@@ -143,12 +143,16 @@ function readState(issue) {
   return queue.parse(issue.extensionProperties.autoReplyState);
 }
 
+function writeFlag(issue, name, value) {
+  if (!!issue.extensionProperties[name] !== value) {
+    issue.extensionProperties[name] = value;
+  }
+}
+
 function writeState(issue, state) {
   issue.extensionProperties.autoReplyState = queue.serialize(state);
-  const pending = !!state.pending;
-  if (!!issue.extensionProperties.autoReplyPending !== pending) {
-    issue.extensionProperties.autoReplyPending = pending;
-  }
+  writeFlag(issue, 'autoReplyPending', !!state.pending);
+  writeFlag(issue, 'autoReplyWaiting', !!state.waiting);
 }
 
 function readStatus(project) {

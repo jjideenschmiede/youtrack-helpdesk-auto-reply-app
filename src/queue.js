@@ -1,14 +1,21 @@
+const MINUTE = 60000;
 const HOUR = 3600000;
 const TRIGGERS = ['created', 'reply'];
 const MAX_PER_CUSTOMER = 5;
 const CUSTOMER_WINDOW = HOUR;
+const MAX_FOLLOW_UPS = 5;
+const MAX_WAITING = 31 * 24 * HOUR;
 
 function empty() {
-  return {pending: null, lastSentAt: null, sent: 0};
+  return {pending: null, waiting: null, lastSentAt: null, sent: 0, followUps: 0};
 }
 
 function isPending(entry) {
   return !!entry && typeof entry.ruleId === 'string' && TRIGGERS.indexOf(entry.trigger) !== -1 && typeof entry.at === 'number';
+}
+
+function count(value) {
+  return Number.isInteger(value) && value > 0 ? value : 0;
 }
 
 function parse(value) {
@@ -22,8 +29,10 @@ function parse(value) {
     }
     return {
       pending: isPending(stored.pending) ? {ruleId: stored.pending.ruleId, trigger: stored.pending.trigger, at: stored.pending.at} : null,
+      waiting: stored.waiting && typeof stored.waiting.since === 'number' ? {since: stored.waiting.since} : null,
       lastSentAt: typeof stored.lastSentAt === 'number' ? stored.lastSentAt : null,
-      sent: Number.isInteger(stored.sent) && stored.sent > 0 ? stored.sent : 0
+      sent: count(stored.sent),
+      followUps: count(stored.followUps)
     };
   } catch {
     return empty();
@@ -31,7 +40,7 @@ function parse(value) {
 }
 
 function serialize(state) {
-  return state.pending || state.lastSentAt !== null || state.sent > 0 ? JSON.stringify(state) : null;
+  return state.pending || state.waiting || state.lastSentAt !== null || state.sent > 0 ? JSON.stringify(state) : null;
 }
 
 function canEnqueue(state, trigger, now, cooldownHours) {
@@ -45,15 +54,42 @@ function canEnqueue(state, trigger, now, cooldownHours) {
 }
 
 function enqueue(state, ruleId, trigger, now) {
-  return {pending: {ruleId: ruleId, trigger: trigger, at: now}, lastSentAt: state.lastSentAt, sent: state.sent};
+  return Object.assign({}, state, {pending: {ruleId: ruleId, trigger: trigger, at: now}});
 }
 
 function markSent(state, now) {
-  return {pending: null, lastSentAt: now, sent: state.sent + 1};
+  return Object.assign({}, state, {pending: null, lastSentAt: now, sent: state.sent + 1});
 }
 
 function drop(state) {
-  return {pending: null, lastSentAt: state.lastSentAt, sent: state.sent};
+  return Object.assign({}, state, {pending: null});
+}
+
+function canFollowUp(state) {
+  return state.followUps < MAX_FOLLOW_UPS;
+}
+
+function startWaiting(state, now) {
+  return state.waiting ? state : Object.assign({}, state, {waiting: {since: now}});
+}
+
+function stopWaiting(state) {
+  return state.waiting ? Object.assign({}, state, {waiting: null}) : state;
+}
+
+function isExpired(waiting, now) {
+  return now - waiting.since > MAX_WAITING;
+}
+
+function dueAt(waiting, wait, deadline) {
+  if (wait.type === 'sla') {
+    return typeof deadline === 'number' ? deadline - wait.before * MINUTE : null;
+  }
+  return waiting.since + wait.hours * HOUR;
+}
+
+function markFollowedUp(state, now) {
+  return Object.assign({}, state, {waiting: null, lastSentAt: now, sent: state.sent + 1, followUps: state.followUps + 1});
 }
 
 function parseRecent(value, now) {
@@ -80,15 +116,21 @@ function addRecent(recent, now) {
 }
 
 module.exports = {
-  LIMITS: {maxPerCustomer: MAX_PER_CUSTOMER, customerWindow: CUSTOMER_WINDOW},
+  LIMITS: {maxPerCustomer: MAX_PER_CUSTOMER, customerWindow: CUSTOMER_WINDOW, maxFollowUps: MAX_FOLLOW_UPS, maxWaiting: MAX_WAITING},
   addRecent: addRecent,
-  canReplyTo: canReplyTo,
-  parseRecent: parseRecent,
   canEnqueue: canEnqueue,
+  canFollowUp: canFollowUp,
+  canReplyTo: canReplyTo,
   drop: drop,
+  dueAt: dueAt,
   empty: empty,
   enqueue: enqueue,
+  isExpired: isExpired,
+  markFollowedUp: markFollowedUp,
   markSent: markSent,
   parse: parse,
-  serialize: serialize
+  parseRecent: parseRecent,
+  serialize: serialize,
+  startWaiting: startWaiting,
+  stopWaiting: stopWaiting
 };

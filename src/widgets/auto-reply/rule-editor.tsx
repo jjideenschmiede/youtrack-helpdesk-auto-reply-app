@@ -3,16 +3,19 @@ import Button from '@jetbrains/ring-ui-built/components/button/button';
 import ButtonGroup from '@jetbrains/ring-ui-built/components/button-group/button-group';
 import DatePicker from '@jetbrains/ring-ui-built/components/date-picker/date-picker';
 import Input, {Size} from '@jetbrains/ring-ui-built/components/input/input';
+import Select from '@jetbrains/ring-ui-built/components/select/select';
+import type {SelectItem} from '@jetbrains/ring-ui-built/components/select/select';
 import {Field} from '../common/field';
 import {dateFnsLocale, t} from '../common/i18n';
 import type {MessageKey} from '../common/i18n';
 import {WEEK_DAYS, dayName, fromLocalString, toLocalString} from '../common/format';
-import type {Limits, Rule, Schedule, ScheduleType, Trigger} from '../common/types';
+import type {Limits, Rule, Schedule, ScheduleType, Trigger, Wait, WaitType} from '../common/types';
 
 interface Props {
   rule: Rule;
   limits: Limits;
   placeholders: string[];
+  timerFields: string[];
   disabled: boolean;
   onChange: (patch: Partial<Rule>) => void;
   onDone: () => void;
@@ -21,7 +24,13 @@ interface Props {
 const TRIGGERS: {value: Trigger; label: MessageKey}[] = [
   {value: 'created', label: 'triggerCreated'},
   {value: 'reply', label: 'triggerReply'},
-  {value: 'both', label: 'triggerBoth'}
+  {value: 'both', label: 'triggerBoth'},
+  {value: 'unanswered', label: 'triggerUnanswered'}
+];
+
+const WAITS: {value: WaitType; label: MessageKey}[] = [
+  {value: 'hours', label: 'waitHours'},
+  {value: 'sla', label: 'waitSla'}
 ];
 
 const SCHEDULES: {value: ScheduleType; label: MessageKey}[] = [
@@ -37,9 +46,13 @@ const PLACEHOLDER_LABELS: Record<string, MessageKey> = {
   project: 'placeholderProject'
 };
 
-const RuleEditorComponent: React.FC<Props> = ({rule, limits, placeholders, disabled, onChange, onDone}) => {
+const RuleEditorComponent: React.FC<Props> = ({rule, limits, placeholders, timerFields, disabled, onChange, onDone}) => {
   const schedule = rule.schedule;
+  const wait = rule.wait;
   const setSchedule = (patch: Partial<Schedule>) => onChange({schedule: {...schedule, ...patch}});
+  const setWait = (patch: Partial<Wait>) => onChange({wait: {...wait, ...patch}});
+  const fieldItems = (timerFields.includes(wait.field) || !wait.field ? timerFields : [wait.field, ...timerFields])
+    .map(name => ({key: name, label: name}));
   const toggleDay = (day: number) => setSchedule({
     days: schedule.days.includes(day) ? schedule.days.filter(entry => entry !== day) : [...schedule.days, day].sort((a, b) => a - b)
   });
@@ -70,6 +83,67 @@ const RuleEditorComponent: React.FC<Props> = ({rule, limits, placeholders, disab
             ))}
           </ButtonGroup>
         </Field>
+
+        {rule.trigger === 'unanswered' && (
+          <>
+            <Field label={t('wait')}>
+              <ButtonGroup>
+                {WAITS.map(entry => (
+                  <Button key={entry.value} active={wait.type === entry.value} disabled={disabled} onClick={() => setWait({type: entry.value})}>
+                    {t(entry.label)}
+                  </Button>
+                ))}
+              </ButtonGroup>
+            </Field>
+
+            {wait.type === 'hours' && (
+              <Field label={t('waitAfter')} help={t('waitAfterHint')}>
+                <div className="ar-row">
+                  <Input
+                    type="number"
+                    min={limits.minWait}
+                    max={limits.maxWait}
+                    step={1}
+                    size={Size.S}
+                    value={String(wait.hours)}
+                    disabled={disabled}
+                    onChange={event => setWait({hours: Number(event.target.value)})}
+                  />
+                  <span>{t('cooldownUnit')}</span>
+                </div>
+              </Field>
+            )}
+
+            {wait.type === 'sla' && (
+              <>
+                <Field label={t('waitField')} help={t('waitFieldHint')}>
+                  <Select
+                    data={fieldItems}
+                    selected={wait.field ? {key: wait.field, label: wait.field} : null}
+                    label={t('waitFieldPlaceholder')}
+                    disabled={disabled}
+                    onChange={(item: SelectItem | null) => setWait({field: item ? String(item.key) : ''})}
+                  />
+                </Field>
+                <Field label={t('waitBefore')}>
+                  <div className="ar-row">
+                    <Input
+                      type="number"
+                      min={0}
+                      max={limits.maxBefore}
+                      step={5}
+                      size={Size.S}
+                      value={String(wait.before)}
+                      disabled={disabled}
+                      onChange={event => setWait({before: Number(event.target.value)})}
+                    />
+                    <span>{t('waitBeforeUnit')}</span>
+                  </div>
+                </Field>
+              </>
+            )}
+          </>
+        )}
 
         <Field label={t('schedule')}>
           <ButtonGroup>

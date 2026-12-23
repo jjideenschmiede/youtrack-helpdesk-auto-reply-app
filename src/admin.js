@@ -24,6 +24,22 @@ function describeAuthor(login, project, lang) {
   };
 }
 
+const TIMER_TYPE = 'date and time';
+
+function timerFields(project) {
+  const names = [];
+  try {
+    project.fields.forEach((field) => {
+      if (field.typeName === TIMER_TYPE) {
+        names.push(field.name);
+      }
+    });
+  } catch {
+    return [];
+  }
+  return names;
+}
+
 function view(project, lang) {
   const settings = common.readConfig(project);
   return {
@@ -33,7 +49,8 @@ function view(project, lang) {
     status: common.readStatus(project),
     updated: common.readUpdate(project),
     limits: config.LIMITS,
-    placeholders: template.PLACEHOLDERS
+    placeholders: template.PLACEHOLDERS,
+    timerFields: timerFields(project)
   };
 }
 

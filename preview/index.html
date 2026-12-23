@@ -25,9 +25,10 @@
           timeZone: 'Europe/Berlin',
           cooldownHours: 24,
           rules: [
-            {id: 'holidays', name: 'Company holidays', enabled: true, trigger: 'both', schedule: {type: 'period', from: '2026-12-24T00:00', to: '2027-01-02T00:00', days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00'}, text: 'Hello {reporter},\n\nthank you for your message. We are on company holidays until 1 January and will take care of {ticketId} right after.\n\nBest regards'},
-            {id: 'night', name: 'Outside business hours', enabled: true, trigger: 'created', schedule: {type: 'outsideHours', from: '', to: '', days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00'}, text: 'Hello {reporter},\n\nwe received your request and reply on the next business day.'},
-            {id: 'received', name: 'Confirmation of receipt', enabled: false, trigger: 'created', schedule: {type: 'always', from: '', to: '', days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00'}, text: 'We received your request {ticketId}.'}
+            {id: 'holidays', name: 'Company holidays', enabled: true, trigger: 'both', wait: {type: 'hours', hours: 6, field: '', before: 0}, schedule: {type: 'period', from: '2026-12-24T00:00', to: '2027-01-02T00:00', days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00'}, text: 'Hello {reporter},\n\nthank you for your message. We are on company holidays until 1 January and will take care of {ticketId} right after.\n\nBest regards'},
+            {id: 'night', name: 'Outside business hours', enabled: true, trigger: 'created', wait: {type: 'hours', hours: 6, field: '', before: 0}, schedule: {type: 'outsideHours', from: '', to: '', days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00'}, text: 'Hello {reporter},\n\nwe received your request and reply on the next business day.'},
+            {id: 'late', name: 'No reply yet', enabled: true, trigger: 'unanswered', wait: {type: 'sla', hours: 6, field: 'First Reply', before: 30}, schedule: {type: 'always', from: '', to: '', days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00'}, text: 'Hello {reporter},\n\nwe have not answered {ticketId} yet, but we are on it. If it is urgent, please call us.'},
+            {id: 'received', name: 'Confirmation of receipt', enabled: false, trigger: 'created', wait: {type: 'hours', hours: 6, field: '', before: 0}, schedule: {type: 'always', from: '', to: '', days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00'}, text: 'We received your request {ticketId}.'}
           ]
         };
       const view = () => {
@@ -40,8 +41,9 @@
             ? {sent: 0, lastSentAt: null, lastSentIssue: null, lastError: null, lastErrorAt: null, lastErrorIssue: null}
             : {sent: 42, lastSentAt: Date.now() - 3600000, lastSentIssue: 'SUP-128', lastError: params.has('error') ? 'The user account support-bot is banned.' : null, lastErrorAt: Date.now() - 7200000, lastErrorIssue: 'SUP-127'},
           updated: params.has('empty') ? null : {login: 'alex.example', name: 'Alex Example', at: Date.now() - 5400000, assisted: params.has('assisted')},
-          limits: {maxRules: 20, maxText: 10000, maxName: 80, minCooldown: 1, maxCooldown: 720},
-          placeholders: ['ticketId', 'summary', 'reporter', 'project']
+          limits: {maxRules: 20, maxText: 10000, maxName: 80, minCooldown: 1, maxCooldown: 720, minWait: 1, maxWait: 720, maxBefore: 1440},
+          placeholders: ['ticketId', 'summary', 'reporter', 'project'],
+          timerFields: ['First Reply', 'Next Reply', 'Resolution Time']
         };
       };
       const host = {

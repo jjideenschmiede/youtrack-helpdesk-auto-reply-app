@@ -26,6 +26,7 @@ function newRule(): Rule {
     name: '',
     enabled: true,
     trigger: 'created',
+    wait: {type: 'hours', hours: 6, field: '', before: 0},
     schedule: {type: 'always', from: '', to: '', days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00'},
     text: ''
   };
@@ -181,6 +182,7 @@ const AppComponent: React.FC<Props> = ({host}) => {
                 rule={rule}
                 limits={view.limits}
                 placeholders={view.placeholders}
+                timerFields={view.timerFields ?? []}
                 active={draft.enabled && rule.enabled && isActive(rule.schedule, local)}
                 expanded={expanded === rule.id}
                 first={index === 0}

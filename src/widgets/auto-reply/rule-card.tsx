@@ -7,15 +7,15 @@ import arrowUpIcon from '@jetbrains/icons/arrow-up';
 import pencilIcon from '@jetbrains/icons/pencil';
 import trashIcon from '@jetbrains/icons/trash';
 import {t} from '../common/i18n';
-import type {MessageKey} from '../common/i18n';
-import {describeSchedule} from '../common/format';
-import type {Limits, Rule, Trigger} from '../common/types';
+import {describeSchedule, describeTrigger} from '../common/format';
+import type {Limits, Rule} from '../common/types';
 import {RuleEditor} from './rule-editor';
 
 interface Props {
   rule: Rule;
   limits: Limits;
   placeholders: string[];
+  timerFields: string[];
   active: boolean;
   expanded: boolean;
   first: boolean;
@@ -27,17 +27,8 @@ interface Props {
   onRemove: () => void;
 }
 
-const TRIGGER_LABELS: Record<Trigger, MessageKey> = {
-  created: 'triggerCreated',
-  reply: 'triggerReply',
-  both: 'triggerBoth'
-};
-
 const RuleCardComponent: React.FC<Props> = props => {
-  const {rule, limits, placeholders, active, expanded, first, last, disabled, onChange, onToggle, onMove, onRemove} = props;
-  const triggerLabel = rule.trigger === 'both'
-    ? `${t('triggerCreated')}, ${t('triggerReply')}`
-    : t(TRIGGER_LABELS[rule.trigger]);
+  const {rule, limits, placeholders, timerFields, active, expanded, first, last, disabled, onChange, onToggle, onMove, onRemove} = props;
 
   return (
     <li className={`rule ${rule.enabled ? '' : 'rule--off'} ${expanded ? 'rule--expanded' : ''}`}>
@@ -50,7 +41,7 @@ const RuleCardComponent: React.FC<Props> = props => {
         />
         <div className="rule-summary">
           <span className="rule-name ar-ellipsis">{rule.name || t('newRuleName')}</span>
-          <span className="settings-help ar-ellipsis">{triggerLabel} · {describeSchedule(rule.schedule)}</span>
+          <span className="settings-help ar-ellipsis">{describeTrigger(rule)} · {describeSchedule(rule.schedule)}</span>
         </div>
         {active && <span className="rule-badge">{t('activeNow')}</span>}
         <div className="rule-actions">
@@ -73,6 +64,7 @@ const RuleCardComponent: React.FC<Props> = props => {
           rule={rule}
           limits={limits}
           placeholders={placeholders}
+          timerFields={timerFields}
           disabled={disabled}
           onChange={onChange}
           onDone={onToggle}

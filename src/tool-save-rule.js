@@ -16,13 +16,26 @@ function readSchedule(input) {
   };
 }
 
+function readWait(input) {
+  if (!input || typeof input !== 'object') {
+    return undefined;
+  }
+  return {
+    type: input.type,
+    hours: input.hours,
+    field: input.slaField,
+    before: input.minutesBefore
+  };
+}
+
 exports.aiTool = {
   name: 'save_rule',
   description: 'Creates a rule for automatic replies in a YouTrack helpdesk project or changes an existing one in the Helpdesk Auto Reply app, ' +
     'for example an absence note for the company holidays. Pass rule to change an existing rule; values you leave out stay as they are. ' +
     'Without rule, a new rule is created and name and text are required. The text is sent to customers as a public comment, supports Markdown ' +
     'and can contain the placeholders {ticketId}, {summary}, {reporter} and {project}. Rules are checked from top to bottom and only the first ' +
-    'enabled rule that fits answers, so put a rule for holidays first. The rule only sends replies when the automatic replies of the project ' +
+    'enabled rule that fits answers, so put a rule for holidays first. With the trigger unanswered the rule sends a follow-up when no agent ' +
+    'replied to the customer in time, after a fixed number of hours or before the deadline in an SLA field of the project. The rule only sends replies when the automatic replies of the project ' +
     'are switched on. The account that replies, the time zone and the cooldown cannot be changed with this tool. ' +
     'Requires the permission to update the project. Only save rules and texts the user explicitly asked for.',
   inputSchema: {
@@ -34,8 +47,24 @@ exports.aiTool = {
       text: {type: 'string', description: 'The reply text that customers receive.'},
       trigger: {
         type: 'string',
-        enum: ['created', 'reply', 'both'],
-        description: 'The event the rule answers: created for new tickets, reply for customer replies in existing tickets, both for both. Default for new rules: created.'
+        enum: ['created', 'reply', 'both', 'unanswered'],
+        description: 'The event the rule answers: created for new tickets, reply for customer replies in existing tickets, both for both, ' +
+          'unanswered for tickets in which no agent replied to the customer in time (needs wait). Default for new rules: created.'
+      },
+      wait: {
+        type: 'object',
+        description: 'For the trigger unanswered: how long the customer waits for a reply from an agent before the rule answers. Replaces the whole waiting time of the rule.',
+        properties: {
+          type: {
+            type: 'string',
+            enum: ['hours', 'sla'],
+            description: 'hours for a fixed number of calendar hours after the message of the customer, sla for the deadline in an SLA field.'
+          },
+          hours: {type: 'integer', description: 'For hours: the number of hours from 1 to 720, e.g. 6.'},
+          slaField: {type: 'string', description: 'For sla: the name of the date and time field in which the SLA policy keeps the deadline, e.g. First Reply or Next Reply.'},
+          minutesBefore: {type: 'integer', description: 'For sla: how many minutes before the deadline the rule answers, from 0 to 1440. Default: 0, at the deadline.'}
+        },
+        required: ['type']
       },
       schedule: {
         type: 'object',
@@ -79,6 +108,7 @@ exports.aiTool = {
       name: args.name,
       text: args.text,
       trigger: args.trigger,
+      wait: readWait(args.wait),
       schedule: readSchedule(args.schedule),
       enabled: typeof args.enabled === 'boolean' ? args.enabled : undefined
     }, args.position);

@@ -13,7 +13,7 @@ test('a new ticket gets exactly one automatic reply', () => {
   assert.equal(queue.canEnqueue(state, 'created', NOW, 24), false);
   assert.equal(queue.canEnqueue(state, 'reply', NOW, 24), false);
   state = queue.markSent(state, NOW);
-  assert.deepEqual(state, {pending: null, lastSentAt: NOW, sent: 1});
+  assert.deepEqual(state, {pending: null, waiting: null, lastSentAt: NOW, sent: 1, followUps: 0});
   assert.equal(queue.canEnqueue(state, 'created', NOW + 48 * HOUR, 24), false);
 });
 
@@ -71,4 +71,35 @@ test('customer values cannot inject Markdown, mentions or links', () => {
   );
   assert.equal(template.plain('a'.repeat(400)).length, 300);
   assert.equal(template.plain('12:30 a@\u200Bb'), '12:30 a@\u200Bb');
+});
+
+test('a ticket waits from the first unanswered message until an agent replies', () => {
+  const waiting = queue.startWaiting(queue.empty(), NOW);
+  assert.deepEqual(waiting.waiting, {since: NOW});
+  assert.equal(queue.startWaiting(waiting, NOW + HOUR), waiting);
+  assert.deepEqual(queue.parse(queue.serialize(waiting)), waiting);
+  assert.equal(queue.stopWaiting(waiting).waiting, null);
+  assert.equal(queue.stopWaiting(queue.empty()).waiting, null);
+  assert.equal(queue.isExpired(waiting.waiting, NOW + 31 * 24 * HOUR), false);
+  assert.equal(queue.isExpired(waiting.waiting, NOW + 31 * 24 * HOUR + 1), true);
+});
+
+test('a follow-up is due after the hours or before the SLA deadline', () => {
+  const waiting = {since: NOW};
+  assert.equal(queue.dueAt(waiting, {type: 'hours', hours: 6, field: '', before: 0}, null), NOW + 6 * HOUR);
+  assert.equal(queue.dueAt(waiting, {type: 'sla', hours: 6, field: 'First Reply', before: 30}, NOW + 2 * HOUR), NOW + 1.5 * HOUR);
+  assert.equal(queue.dueAt(waiting, {type: 'sla', hours: 6, field: 'First Reply', before: 0}, null), null);
+});
+
+test('a ticket gets at most 5 follow-ups and immediate replies keep it waiting', () => {
+  let state = queue.startWaiting(queue.empty(), NOW);
+  state = queue.markSent(queue.enqueue(state, 'night', 'created', NOW), NOW);
+  assert.deepEqual(state.waiting, {since: NOW});
+  for (let index = 1; index <= 5; index++) {
+    assert.equal(queue.canFollowUp(state), true);
+    state = queue.markFollowedUp(queue.startWaiting(state, NOW), NOW + index * HOUR);
+    assert.equal(state.waiting, null);
+  }
+  assert.equal(queue.canFollowUp(state), false);
+  assert.deepEqual(state, {pending: null, waiting: null, lastSentAt: NOW + 5 * HOUR, sent: 6, followUps: 5});
 });

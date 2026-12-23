@@ -7,7 +7,14 @@ const MAX_NAME = 80;
 const MIN_COOLDOWN = 1;
 const MAX_COOLDOWN = 720;
 const DEFAULT_COOLDOWN = 24;
-const TRIGGERS = ['created', 'reply', 'both'];
+const TRIGGERS = ['created', 'reply', 'both', 'unanswered'];
+const FOLLOW_UP = 'unanswered';
+const WAIT_TYPES = ['hours', 'sla'];
+const MIN_WAIT = 1;
+const MAX_WAIT = 720;
+const DEFAULT_WAIT = 6;
+const MAX_BEFORE = 1440;
+const MAX_FIELD = 100;
 const TIME_ZONE = /^[A-Za-z][A-Za-z0-9_+-]*(\/[A-Za-z0-9_+-]+)*$/;
 const RULE_ID = /^[A-Za-z0-9_-]{1,40}$/;
 
@@ -21,6 +28,48 @@ function newId(taken) {
     id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   } while (taken.indexOf(id) !== -1);
   return id;
+}
+
+function numberOr(value, fallback) {
+  return value === undefined || value === null || value === '' ? fallback : Number(value);
+}
+
+function isBetween(value, min, max) {
+  return Number.isInteger(value) && value >= min && value <= max;
+}
+
+function normalizeWait(input, required, name) {
+  const source = input || {};
+  const wait = {
+    type: source.type === undefined || source.type === null ? 'hours' : source.type,
+    hours: numberOr(source.hours, DEFAULT_WAIT),
+    field: typeof source.field === 'string' ? source.field.trim() : '',
+    before: numberOr(source.before, 0)
+  };
+  const problem = waitProblem(wait, name);
+  if (!problem) {
+    return wait;
+  }
+  if (required) {
+    throw problem;
+  }
+  return {type: 'hours', hours: DEFAULT_WAIT, field: '', before: 0};
+}
+
+function waitProblem(wait, name) {
+  if (WAIT_TYPES.indexOf(wait.type) === -1 || wait.field.length > MAX_FIELD) {
+    return errors.failure('waitInvalid', {name: name});
+  }
+  if (!isBetween(wait.hours, MIN_WAIT, MAX_WAIT)) {
+    return errors.failure('waitHoursInvalid', {name: name, min: MIN_WAIT, max: MAX_WAIT});
+  }
+  if (!isBetween(wait.before, 0, MAX_BEFORE)) {
+    return errors.failure('waitBeforeInvalid', {name: name, max: MAX_BEFORE});
+  }
+  if (wait.type === 'sla' && !wait.field) {
+    return errors.failure('waitFieldRequired', {name: name});
+  }
+  return null;
 }
 
 function normalizeRule(input, index, taken) {
@@ -52,6 +101,7 @@ function normalizeRule(input, index, taken) {
     name: name,
     enabled: source.enabled !== false,
     trigger: trigger,
+    wait: normalizeWait(source.wait, trigger === FOLLOW_UP, name),
     schedule: schedule.normalize(source.schedule, {name: name}),
     text: text
   };
@@ -85,7 +135,7 @@ function normalize(input) {
   if (enabled && !timeZone) {
     throw errors.failure('timeZoneRequired');
   }
-  if (!Number.isInteger(cooldownHours) || cooldownHours < MIN_COOLDOWN || cooldownHours > MAX_COOLDOWN) {
+  if (!isBetween(cooldownHours, MIN_COOLDOWN, MAX_COOLDOWN)) {
     throw errors.failure('cooldownInvalid', {min: MIN_COOLDOWN, max: MAX_COOLDOWN});
   }
   const rules = Array.isArray(source.rules) ? source.rules : [];
@@ -125,19 +175,25 @@ function parse(value) {
     enabled: stored.enabled === true,
     author: typeof stored.author === 'string' ? stored.author : base.author,
     timeZone: typeof stored.timeZone === 'string' && TIME_ZONE.test(stored.timeZone) ? stored.timeZone : base.timeZone,
-    cooldownHours: Number.isInteger(cooldownHours) && cooldownHours >= MIN_COOLDOWN && cooldownHours <= MAX_COOLDOWN
-      ? cooldownHours
-      : base.cooldownHours,
+    cooldownHours: isBetween(cooldownHours, MIN_COOLDOWN, MAX_COOLDOWN) ? cooldownHours : base.cooldownHours,
     rules: rules
   };
 }
 
 function matches(rule, trigger) {
-  return rule.trigger === 'both' || rule.trigger === trigger;
+  return rule.trigger === trigger || (rule.trigger === 'both' && trigger !== FOLLOW_UP);
 }
 
 function match(config, trigger, local) {
   return config.rules.find((rule) => rule.enabled && matches(rule, trigger) && schedule.isActive(rule.schedule, local)) || null;
+}
+
+function hasFollowUp(config) {
+  return config.rules.some((rule) => rule.enabled && rule.trigger === FOLLOW_UP);
+}
+
+function matchFollowUp(config, local, isDue) {
+  return config.rules.find((rule) => rule.enabled && rule.trigger === FOLLOW_UP && schedule.isActive(rule.schedule, local) && isDue(rule)) || null;
 }
 
 function findRule(config, id) {
@@ -164,6 +220,7 @@ function saveRule(config, existing, changes, position) {
     name: pick(changes.name, current.name),
     enabled: pick(changes.enabled, existing ? current.enabled : true),
     trigger: pick(changes.trigger, current.trigger),
+    wait: pick(changes.wait, current.wait),
     schedule: pick(changes.schedule, current.schedule),
     text: pick(changes.text, current.text)
   };
@@ -201,6 +258,15 @@ function describeSchedule(value) {
   return {type: value.type};
 }
 
+function describeWait(rule) {
+  if (rule.trigger !== FOLLOW_UP) {
+    return null;
+  }
+  return rule.wait.type === 'sla'
+    ? {type: rule.wait.type, slaField: rule.wait.field, minutesBefore: rule.wait.before}
+    : {type: rule.wait.type, hours: rule.wait.hours};
+}
+
 function describeRule(rule, position, local) {
   return {
     id: rule.id,
@@ -208,6 +274,7 @@ function describeRule(rule, position, local) {
     position: position,
     enabled: rule.enabled,
     trigger: rule.trigger,
+    wait: describeWait(rule),
     schedule: describeSchedule(rule.schedule),
     scheduleActiveNow: local ? schedule.isActive(rule.schedule, local) : null,
     text: rule.text
@@ -220,13 +287,18 @@ module.exports = {
     maxText: MAX_TEXT,
     maxName: MAX_NAME,
     minCooldown: MIN_COOLDOWN,
-    maxCooldown: MAX_COOLDOWN
+    maxCooldown: MAX_COOLDOWN,
+    minWait: MIN_WAIT,
+    maxWait: MAX_WAIT,
+    maxBefore: MAX_BEFORE
   },
   defaults: defaults,
   describeRule: describeRule,
   findRule: findRule,
   findRuleByReference: findRuleByReference,
+  hasFollowUp: hasFollowUp,
   match: match,
+  matchFollowUp: matchFollowUp,
   normalize: normalize,
   parse: parse,
   saveRule: saveRule,

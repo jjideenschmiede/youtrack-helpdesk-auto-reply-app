@@ -30,6 +30,7 @@ The app adds an "Auto Reply" tab to the settings of every project it is attached
 - Choose the account that replies: a dedicated service account or one of the agents of the project
 - Create up to 20 rules, each with its own text, and switch every rule on and off
 - Reply to new tickets, to customer replies in existing tickets or to both
+- Follow up on unanswered tickets: when no agent replied to the customer in time, after a fixed number of hours or before the deadline of the SLA policy of the project
 - Three kinds of schedules: always, during a period with a start and an end, for example company holidays, or outside business hours with business days and times
 - Periods and business hours are in the time zone of the project that you pick in the settings
 - Placeholders for the ticket ID, the summary, the name of the customer and the project name in the text, Markdown is supported
@@ -69,6 +70,13 @@ YouTrack has no way to limit an app to one type of project, so the app can be at
 
 Every rule has a name, the event it replies to, a schedule and a text.
 
+| Reply to | The rule answers |
+| --- | --- |
+| New tickets | a ticket when a customer creates it |
+| Customer replies | a comment of the customer in an existing ticket |
+| Both | new tickets and customer replies |
+| Unanswered tickets | a ticket in which no agent replied to the customer in time, see [Unanswered tickets](#unanswered-tickets) |
+
 | Schedule | The rule answers |
 | --- | --- |
 | Always | at any time |
@@ -86,6 +94,22 @@ The text can contain these placeholders:
 | `{reporter}` | Name of the customer who reported the ticket |
 | `{project}` | Name of the project |
 
+### Unanswered tickets
+
+A rule for unanswered tickets sends a follow-up, for example "We are on it, please call us if it is urgent", when a customer is still waiting for an agent. A ticket waits from the first message of the customer that no agent answered with a public comment. Private comments and the automatic replies of the app do not count as an answer. The waiting ends when an agent replies in public or the ticket is resolved.
+
+| Send | The rule answers |
+| --- | --- |
+| After a fixed time | when the customer has been waiting for the number of hours of the rule (1 to 720). These are calendar hours, weekends and nights included. |
+| Before the SLA deadline | a number of minutes (0 to 1440) before the deadline in a date and time field of the project, for example `First Reply` or `Next Reply`. The SLA policy of the project keeps the deadline in this field, so its business hours and pauses apply. Without a value in the field, the rule does not answer. |
+
+The schedule of the rule limits when the follow-up is sent: with "Outside business hours" a follow-up that is due during the business hours is sent after their end. Per waiting period one follow-up is sent, by the first enabled rule that is active and due, and a ticket gets at most 5 follow-ups. A ticket that is not answered within 31 days gets no follow-up anymore.
+
+> [!IMPORTANT]
+> Every automatic reply is a public comment of an agent, and YouTrack measures the reply goals of an SLA policy until the first public comment of an agent. An automatic reply therefore stops the `First Reply` timer although nobody has answered the customer yet. Keep this in mind when you read the SLA reports.
+>
+> For the same reason a rule that waits for the `First Reply` deadline never answers a ticket that already got an automatic reply to its creation: the timer is gone. Use "After a fixed time" for the follow-up in projects that confirm every new ticket.
+
 Only users with the permission `Update Project` see the tab and can change the settings. The app checks the project type and the permission on the server for every request.
 
 ## MCP Tools
@@ -95,7 +119,7 @@ The app provides tools for AI assistants that are connected to YouTrack via the 
 | Tool | Description |
 | --- | --- |
 | `helpdesk_auto_reply_get` | Returns the settings of a helpdesk project: whether the automatic replies are switched on, the account that replies, the time zone, the cooldown, all rules in their order and the rule that would answer a new ticket or a customer reply right now. |
-| `helpdesk_auto_reply_save_rule` | Creates a rule or changes an existing one: name, text, event, schedule, on or off and its position at the top or the bottom of the list. For example "answer all new tickets in SUP from 24 December to 2 January with this text". |
+| `helpdesk_auto_reply_save_rule` | Creates a rule or changes an existing one: name, text, event, waiting time for unanswered tickets, schedule, on or off and its position at the top or the bottom of the list. For example "answer all new tickets in SUP from 24 December to 2 January with this text". |
 | `helpdesk_auto_reply_set_enabled` | Switches the automatic replies of a project or a single rule on or off. Rules and texts are kept. |
 
 Every tool runs with the permissions of the connected user, who needs `Update Project` in the helpdesk project, as in the settings. The tools use the same validation as the settings.
@@ -145,7 +169,7 @@ After the app is installed or updated, disconnect and reconnect the assistant, o
 
 - A new ticket is answered when its reporter is not an agent of the project. A ticket gets at most one automatic reply for its creation.
 - A customer reply is a new comment by a reporter or by the user who reported the ticket. Comments by agents and by the account that replies are ignored.
-- The rule is chosen with the time at which the ticket or the comment arrives.
+- The rule is chosen with the time at which the ticket or the comment arrives. A follow-up for an unanswered ticket is chosen with the time at which it is due.
 - One customer gets at most 5 automatic replies per hour across all tickets and projects. This stops loops with auto responders that open a new ticket with every message and limits what a flood of tickets can trigger.
 - The summary of the ticket and the name of the customer are inserted as plain text: Markdown, links and mentions in them are not rendered.
 - The reply is sent by a scheduled rule of the app that runs every minute, so the customer gets it within about a minute. It is posted as a comment in the name of the selected account, and YouTrack notifies the customer as for every other reply.
@@ -171,7 +195,7 @@ After that, you can run the following command to build the app:
 npm run build
 ```
 
-`npm run build` type-checks the widget, bundles it into `dist` and validates the app package. The unit tests for the schedules, the validation of the settings and the queue run with:
+`npm run build` type-checks the widget, bundles it into `dist` and validates the app package. The unit tests for the schedules, the validation of the settings, the queue and the rules run with:
 
 ```bash
 npm test
