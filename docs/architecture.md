@@ -57,6 +57,10 @@ Stored values are read defensively: `config.parse` and `queue.parse` never throw
 
 The search of the send rule is a function that returns a query with the IDs of the tickets to handle. Per run it takes at most 50 tickets, queued replies first, and reads at most 500 waiting tickets to find the ones that are due. With nothing to do it returns `created: 1970-01-01`, a query that matches no issue.
 
+The search runs every minute over all projects of the instance, so its cost per waiting ticket matters. It reads and parses the settings once per project and run, and works out once per project which follow-up rules are active at the local time. Per ticket it only parses the state of the ticket and compares times.
+
+`common.readConfig` keeps the parsed settings of up to 20 projects by their stored text and returns the same frozen object to every caller. Build a new object to change settings, as `config.normalize` and `config.saveRule` do. Not verified: whether YouTrack keeps the state of a script module between two runs. The app does not rely on it.
+
 ## Time
 
 Schedules are compared as local time strings in the form `yyyy-MM-ddTHH:mm` in the time zone of the project. The backend gets them from the `format` function of the YouTrack scripting API. Periods are compared as strings, business hours as minutes of the day.

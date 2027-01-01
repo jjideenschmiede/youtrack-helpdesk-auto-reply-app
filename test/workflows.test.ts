@@ -30,6 +30,7 @@ interface Added {
 }
 
 interface Desk {
+  key: string;
   name: string;
   projectType: {typeName: string};
   isAgent: (user: Account) => boolean;
@@ -100,8 +101,11 @@ async function loadRule(name: 'dispatch' | 'enqueue', found: Found): Promise<Loa
   return loaded.rule as unknown as LoadedRule;
 }
 
+let desks = 0;
+
 function helpdesk(rules: unknown[]): Desk {
   return {
+    key: 'SUP' + ++desks,
     name: 'Support',
     projectType: {typeName: 'helpdesk'},
     isAgent: (user) => user.login !== CUSTOMER.login,
@@ -175,6 +179,43 @@ test('the dispatch rule picks waiting tickets only when a follow-up is due', asy
   const waiting = [early, due, atRisk, safe, met, resolved];
   const rule = await loadRule('dispatch', (properties) => iterable(properties.autoReplyWaiting ? waiting : [], () => {}));
   assert.equal(rule.search(), 'issue id: SUP-2, SUP-3, SUP-6');
+});
+
+test('the dispatch rule reads the settings of a project once per run', async () => {
+  const project = helpdesk([LATE]);
+  const raw = project.extensionProperties.autoReplyConfig;
+  let reads = 0;
+  Object.defineProperty(project.extensionProperties, 'autoReplyConfig', {
+    get: () => {
+      reads++;
+      return raw;
+    }
+  });
+  const waiting = [5, 7, 8].map((hours, index) => ticket('SUP-' + (index + 1), [], waitingSince(hours), {project}));
+  const rule = await loadRule('dispatch', (properties) => iterable(properties.autoReplyWaiting ? waiting : [], () => {}));
+  assert.equal(rule.search(), 'issue id: SUP-2, SUP-3');
+  assert.equal(reads, 1);
+});
+
+test('projects without a key are not mixed up in one run', async () => {
+  const due = ticket('SUP-1', [LATE], waitingSince(7));
+  const off = ticket('SUP-2', [{...LATE, wait: {type: 'hours', hours: 48}}], waitingSince(7));
+  Object.assign(due.project, {key: undefined});
+  Object.assign(off.project, {key: undefined});
+  const waiting = [off, due];
+  const rule = await loadRule('dispatch', (properties) => iterable(properties.autoReplyWaiting ? waiting : [], () => {}));
+  assert.equal(rule.search(), 'issue id: SUP-1');
+});
+
+test('stored settings cannot be changed by the code that reads them', async () => {
+  const common = await load('common', {});
+  const settings = common.readConfig(helpdesk([LATE]) as unknown as Project);
+  assert.throws(() => {
+    settings.rules[0].enabled = false;
+  }, TypeError);
+  assert.throws(() => {
+    settings.rules.push(settings.rules[0]);
+  }, TypeError);
 });
 
 test('a follow-up is sent once and ends the waiting', async () => {

@@ -37,10 +37,11 @@ function toMinutes(value: string): number {
 }
 
 export function parseLocal(value: unknown): LocalTime | null {
-  if (typeof value !== 'string' || !LOCAL.test(value)) {
+  const match = typeof value === 'string' ? LOCAL.exec(value) : null;
+  if (!match) {
     return null;
   }
-  const [year, month, day, hours, minutes] = parts(LOCAL, value);
+  const [year, month, day, hours, minutes] = match.slice(1).map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
     return null;

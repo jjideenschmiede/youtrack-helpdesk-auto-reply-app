@@ -252,8 +252,12 @@ export function hasFollowUp(config: Config): boolean {
   return config.rules.some((rule) => rule.enabled && rule.trigger === FOLLOW_UP);
 }
 
+export function followUps(config: Config, local: unknown): Rule[] {
+  return config.rules.filter((rule) => rule.enabled && rule.trigger === FOLLOW_UP && schedule.isActive(rule.schedule, local));
+}
+
 export function matchFollowUp(config: Config, local: unknown, isDue: (rule: Rule) => boolean): Rule | null {
-  return config.rules.find((rule) => rule.enabled && rule.trigger === FOLLOW_UP && schedule.isActive(rule.schedule, local) && isDue(rule)) ?? null;
+  return followUps(config, local).find(isDue) ?? null;
 }
 
 export function findRule(config: Config, id: string): Rule | null {

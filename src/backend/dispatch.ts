@@ -1,5 +1,5 @@
 import {Issue} from '@jetbrains/youtrack-scripting-api/entities';
-import type {ExtensionPropertiesSearchQuery} from '@jetbrains/youtrack-scripting-api/entities';
+import type {ExtensionPropertiesSearchQuery, Project} from '@jetbrains/youtrack-scripting-api/entities';
 import type {Config, Rule} from '../shared/types';
 import * as common from './common';
 import * as config from './config';
@@ -38,32 +38,65 @@ function deadline(issue: Issue, field: string): number | null {
   }
 }
 
+interface Desk {
+  settings: Config;
+  open: boolean;
+  rules: Rule[] | null;
+}
+
+function isOpen(project: Project, settings: Config): boolean {
+  return common.isHelpdesk(project) && settings.enabled;
+}
+
+function isDue(issue: Issue, rule: Rule, waiting: Waiting, now: number): boolean {
+  const due = queue.dueAt(waiting, rule.wait, rule.wait.type === 'sla' ? deadline(issue, rule.wait.field) : null);
+  return due !== null && now >= due;
+}
+
 function followUpRule(issue: Issue, settings: Config, waiting: Waiting, now: number): Rule | null {
-  return config.matchFollowUp(settings, common.localTime(now, settings.timeZone), (rule) => {
-    const due = queue.dueAt(waiting, rule.wait, rule.wait.type === 'sla' ? deadline(issue, rule.wait.field) : null);
-    return due !== null && now >= due;
-  });
+  return config.matchFollowUp(settings, common.localTime(now, settings.timeZone), (rule) => isDue(issue, rule, waiting, now));
 }
 
-function canFollowUp(issue: Issue, settings: Config, state: State, waiting: Waiting, now: number): boolean {
-  return common.isHelpdesk(issue.project) && settings.enabled && !issue.isResolved
-    && queue.canFollowUp(state) && !queue.isExpired(waiting, now);
+function canFollowUp(issue: Issue, open: boolean, state: State, waiting: Waiting, now: number): boolean {
+  return open && !issue.isResolved && queue.canFollowUp(state) && !queue.isExpired(waiting, now);
 }
 
-function needsRun(issue: Issue, now: number): boolean {
+function deskOf(desks: Map<string, Desk>, project: Project): Desk {
+  const key: unknown = project.key;
+  const known = typeof key === 'string' && key ? desks.get(key) : undefined;
+  if (known) {
+    return known;
+  }
+  const settings = common.readConfig(project);
+  const desk: Desk = {settings, open: isOpen(project, settings), rules: null};
+  if (typeof key === 'string' && key) {
+    desks.set(key, desk);
+  }
+  return desk;
+}
+
+function needsRun(issue: Issue, desks: Map<string, Desk>, now: number): boolean {
   const state = common.readState(issue);
-  if (!state.waiting) {
+  const waiting = state.waiting;
+  if (!waiting) {
     return true;
   }
-  const settings = common.readConfig(issue.project);
-  return !canFollowUp(issue, settings, state, state.waiting, now) || !!followUpRule(issue, settings, state.waiting, now);
+  const desk = deskOf(desks, issue.project);
+  if (!canFollowUp(issue, desk.open, state, waiting, now)) {
+    return true;
+  }
+  if (!desk.rules) {
+    desk.rules = config.followUps(desk.settings, common.localTime(now, desk.settings.timeZone));
+  }
+  return desk.rules.some((rule) => isDue(issue, rule, waiting, now));
 }
 
 function pendingQuery(): string {
   const ids: string[] = [];
+  const desks = new Map<string, Desk>();
   const now = Date.now();
   collect(ids, {[common.PENDING]: true}, MAX_ISSUES_PER_RUN, () => true);
-  collect(ids, {[common.WAITING]: true}, MAX_WAITING_PER_RUN, (issue) => needsRun(issue, now));
+  collect(ids, {[common.WAITING]: true}, MAX_WAITING_PER_RUN, (issue) => needsRun(issue, desks, now));
   return ids.length > 0 ? 'issue id: ' + ids.join(', ') : NO_ISSUES;
 }
 
@@ -109,7 +142,7 @@ function deliver(issue: Issue, settings: Config, rule: Rule | null, sent: State,
 function reply(issue: Issue, state: State, ruleId: string, now: number): void {
   const project = issue.project;
   const settings = common.readConfig(project);
-  if (!common.isHelpdesk(project) || !settings.enabled) {
+  if (!isOpen(project, settings)) {
     common.writeState(issue, queue.drop(state));
     return;
   }
@@ -117,8 +150,9 @@ function reply(issue: Issue, state: State, ruleId: string, now: number): void {
 }
 
 function followUp(issue: Issue, state: State, waiting: Waiting, now: number): void {
-  const settings = common.readConfig(issue.project);
-  if (!canFollowUp(issue, settings, state, waiting, now)) {
+  const project = issue.project;
+  const settings = common.readConfig(project);
+  if (!canFollowUp(issue, isOpen(project, settings), state, waiting, now)) {
     common.writeState(issue, queue.stopWaiting(state));
     return;
   }
