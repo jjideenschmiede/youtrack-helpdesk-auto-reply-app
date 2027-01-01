@@ -14,6 +14,7 @@ export const LOG_PREFIX = 'helpdesk-auto-reply: ';
 
 const LOCAL_FORMAT = 'yyyy-MM-dd\'T\'HH:mm';
 const MAX_ERROR = 500;
+const MAX_PARSED = 20;
 
 export const CONFIG = 'autoReplyConfig';
 export const STATUS = 'autoReplyStatus';
@@ -119,15 +120,30 @@ export function resolveAuthor(login: string, project: Project): User {
   return author;
 }
 
-const parsed: {raw: string | null; value: string} = {raw: null, value: ''};
+const parsed = new Map<string, Config>();
+
+function freeze(value: Config): Config {
+  value.rules.forEach((rule) => {
+    Object.freeze(rule.schedule.days);
+    Object.freeze(rule.schedule);
+    Object.freeze(rule.wait);
+    Object.freeze(rule);
+  });
+  Object.freeze(value.rules);
+  return Object.freeze(value);
+}
 
 export function readConfig(project: Project): Config {
   const raw = text(project, CONFIG);
-  if (parsed.raw !== raw) {
-    parsed.raw = raw;
-    parsed.value = JSON.stringify(config.parse(raw));
+  let value = parsed.get(raw);
+  if (!value) {
+    if (parsed.size >= MAX_PARSED) {
+      parsed.clear();
+    }
+    value = freeze(config.parse(raw));
+    parsed.set(raw, value);
   }
-  return JSON.parse(parsed.value) as Config;
+  return value;
 }
 
 export function readRecent(user: User, now: number): number[] {

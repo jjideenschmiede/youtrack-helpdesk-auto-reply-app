@@ -3,7 +3,7 @@
   "name": "helpdesk-auto-reply",
   "title": "Helpdesk Auto Reply",
   "description": "Automatic replies for helpdesk tickets: answer new tickets and customer replies with a text of your choice, always, during a period such as company holidays or outside your business hours, and follow up on tickets that nobody answered in time. The reply is posted as a public comment in the name of a service account or an agent. AI assistants can read the settings, save rules and switch the replies on and off via MCP tools.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "vendor": {
     "name": "J&J Ideenschmiede GmbH",
     "url": "https://jj-ideenschmiede.de",
